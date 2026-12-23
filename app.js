@@ -68,10 +68,10 @@ async function loadData() {
     const p = {
       i,
       name: r[0], lat: r[1], lng: r[2], cat: r[3], catName: cat ? cat.ar : '',
-      brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '',
+      brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '', brandAl: b && b[5] ? b[5] : '',
       street: r[5] || '', phone: r[6] || '', hours: r[7] || '',
     };
-    p.q = arNorm([p.name, p.brandAr, p.brandLat, p.catName].join(' '));
+    p.q = arNorm([p.name, p.brandAr, p.brandLat, p.brandAl, p.catName].join(' '));
     return p;
   });
   state.loaded = true;
@@ -102,8 +102,8 @@ function brandGroups() {
   const b = state.data.brands.filter((x) => x[4] > 0);
   const by = (cat) => b.filter((x) => state.data.cats[x[3]].id === cat).sort((p, q) => q[4] - p[4]);
   return [
-    { title: 'البنوك', items: by('bank') },
     { title: 'السوبرماركت', items: by('supermarket') },
+    { title: 'البنوك', items: by('bank') },
     { title: 'مواد البناء والأدوات', items: by('build').concat(by('tools')) },
     { title: 'البريد والاتصالات', items: by('post').concat(by('telecom')) },
     { title: 'المحروقات', items: by('fuel') },
@@ -112,7 +112,7 @@ function brandGroups() {
 
 function renderHome() {
   state.view = { kind: 'home' };
-  if (state.map) { state.map.remove(); state.map = null; state.layer = null; }
+  if (state.map) { try { if (state.layer) state.layer.clearLayers(); state.map.off(); state.map.remove(); } catch (e) {} state.map = null; state.layer = null; state.markers = []; }
   document.title = 'دليل الحرفي — فين كاين؟';
   $('#title').textContent = 'دليل الحرفي';
   $('#sub').textContent = 'المحلات والبنوك والخدمات فالمغرب';
@@ -131,7 +131,7 @@ function renderHome() {
         ${g.items.map((b) => `
           <a class="bcard" href="#/b/${b[0]}">
             <span class="mono">${(b[2] || b[1]).trim().charAt(0)}</span>
-            <span class="nm"><b>${b[1]}</b><span>${b[2] && b[2] !== b[1] ? b[2] + ' · ' : ''}${b[4]} فرع</span></span>
+            <span class="nm"><b>${b[1]}</b><span class="l1">${b[4]} فرع</span></span>
           </a>`).join('')}
       </div>
     </section>`).join('');
@@ -249,7 +249,7 @@ function renderResults(view) {
 
   const list = sortPlaces(pickPlaces(view));
 
-  if (state.map) { state.map.remove(); state.map = null; state.layer = null; state.markers = []; }
+  if (state.map) { try { if (state.layer) state.layer.clearLayers(); state.map.off(); state.map.remove(); } catch (e) {} state.map = null; state.layer = null; state.markers = []; }
   $('#main').className = 'wide';
   $('#main').innerHTML = `
     <div class="toolbar">
@@ -301,15 +301,16 @@ function nearCity(p) {
 function itemHtml(p, idx) {
   const dist = p.d != null ? `<span class="d">${fmtDist(p.d)}</span>` : '';
   const near = nearCity(p);
-  const place = p.street ? escapeHtml(p.street) : (near ? 'قرب ' + escapeHtml(near) : '');
+  const place = p.street ? escapeHtml(p.street) : (near ? 'قرب ' + escapeHtml(near) : escapeHtml(p.catName));
   const addr = place ? `<span>${place}</span>` : '';
+  const catl = p.street ? `<span>${escapeHtml(p.catName)}</span>` : '';
   const hours = p.hours ? `<span>${escapeHtml(p.hours)}</span>` : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
   return `<div class="rcard" data-i="${p.i}">
     <span class="idx">${idx}</span>
     <div class="body">
       <b>${escapeHtml(p.name)}</b>
-      <div class="meta">${dist}${addr}${hours}</div>
+      <div class="meta">${dist}${addr}${catl}${hours}</div>
       <div class="acts">
         <a class="mini go" href="${dir}" target="_blank" rel="noopener">الطريق</a>
         ${p.phone ? `<a class="mini" href="tel:${escapeHtml(p.phone.split(/[;,]/)[0])}">اتصال</a>` : ''}
@@ -347,6 +348,9 @@ function initMap() {
     zoom: 11,
     zoomControl: true,
     attributionControl: true,
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
   });
   state.map.zoomControl.setPosition('topleft');
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {

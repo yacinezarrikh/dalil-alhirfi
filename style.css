@@ -102,7 +102,7 @@ select.city{
 }
 .bcard .nm{flex:1;min-width:0}
 .bcard .nm b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bcard .nm span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.bcard .nm span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{
   padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);
