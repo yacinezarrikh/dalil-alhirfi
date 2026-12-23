@@ -155,6 +155,7 @@ function renderHome() {
       <button class="btn primary" id="nearBtn"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> قريب مني</button>
       <select class="city" id="citySel" aria-label="المدينة">${cityOptions()}</select>
     </div>
+    <a class="addcard" href="#/add"><span class="plus">+</span><span><b>زيد محلك</b><i>صاحب المحل؟ زيدو للدليل</i></span></a>
     ${groups}
     <section class="sec">
       <h2>تصفح بالفئة</h2>
@@ -323,7 +324,7 @@ function itemHtml(p, idx) {
     <div class="body">
       <b>${escapeHtml(titleOf(p).t)}</b>${titleOf(p).s ? `<span class="lat">${escapeHtml(titleOf(p).s)}</span>` : ''}
       <div class="meta">${dist}${addr}${catl}${hours}</div>
-      ${p.exact === 1 ? '' : `<div class="prec ${p.exact === 2 ? 'ok' : 'ap'}">${p.exact === 2 ? 'موقع حسب العنوان' : 'تقريبي حسب العنوان'}</div>`}
+      ${p.exact === 1 ? '' : (p.exact === 3 ? `<div class="prec ap">محلك — ماشي متأكد بعد</div>` : `<div class="prec ${p.exact === 2 ? 'ok' : 'ap'}">${p.exact === 2 ? 'موقع حسب العنوان' : 'تقريبي حسب العنوان'}</div>`)}
       <div class="acts">
         <a class="mini go" href="${dir}" target="_blank" rel="noopener">الطريق</a>
         ${p.phone ? `<a class="mini" href="tel:${escapeHtml(p.phone.split(/[;,]/)[0])}">اتصال</a>` : ''}
@@ -417,6 +418,158 @@ function focusPlace(p) {
   if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+
+/* ---------- زيد محلك ---------- */
+/* فين كتتوصل الطلبات: عمّر النمرة (بصيغة دولية بلا +) و/ولا الإيميل */
+const SUBMIT_TO = { whatsapp: '', email: '' };
+const MY_KEY = 'dalil_my_shops_v1';
+
+function myShops() { try { return JSON.parse(localStorage.getItem(MY_KEY) || '[]'); } catch (e) { return []; } }
+function setMyShops(a) { try { localStorage.setItem(MY_KEY, JSON.stringify(a)); } catch (e) {} }
+
+function mergeMyShops() {
+  const mine = myShops();
+  state.places = state.places.filter((p) => !p.mine);
+  mine.forEach((s, k) => {
+    const cat = state.data.cats[s.cat];
+    state.places.push({
+      i: 'my' + k, name: s.name, lat: s.lat, lng: s.lng, cat: s.cat,
+      catName: cat ? cat.ar : '', brand: '', brandAr: '', brandLat: '', brandAl: '',
+      street: s.street || '', phone: s.phone || '', hours: '', latin: '',
+      exact: 3, mine: true, q: arNorm([s.name, s.street || '', (cat ? cat.ar : '')].join(' ')),
+    });
+  });
+}
+
+function clearMap() {
+  if (state.map) {
+    try { if (state.layer) state.layer.clearLayers(); state.map.off(); state.map.remove(); } catch (e) {}
+    state.map = null; state.layer = null; state.markers = [];
+  }
+}
+
+function renderAdd() {
+  state.view = { kind: 'add' };
+  document.title = 'زيد محلك — دليل الحرفي';
+  $('#title').textContent = 'زيد محلك';
+  $('#sub').textContent = 'عمّر المعلومات و حدد البلاصة على الخريطة';
+  $('#mark').hidden = true;
+  $('#back').hidden = false;
+  $('#locate').hidden = true;
+  clearMap();
+
+  const catOpts = state.data.cats.map((c, i) => `<option value="${i}">${c.ar}</option>`).join('');
+  const cityOpts = state.data.cities.map((c, i) => `<option value="${i}">${c[0]}</option>`).join('');
+
+  $('#main').className = '';
+  $('#main').innerHTML = `
+    <section class="sec">
+      <h2>المعلومات ديال المحل</h2>
+      <div class="form">
+        <label>سمية المحل <i>*</i><input id="fName" type="text" autocomplete="organization" placeholder="مثال: قيسارية النور للأدوات"></label>
+        <label>الفئة <i>*</i><select id="fCat">${catOpts}</select></label>
+        <label>المدينة<select id="fCity">${cityOpts}</select></label>
+        <label>العنوان / الزنقة<input id="fStreet" type="text" placeholder="الحي، الزنقة، رقم"></label>
+        <label>التيليفون<input id="fPhone" type="tel" inputmode="tel" placeholder="06XXXXXXXX"></label>
+        <label>ملاحظة (اختياري)<input id="fNote" type="text" placeholder="أوقات العمل، خدمات…"></label>
+      </div>
+    </section>
+    <section class="sec">
+      <h2>البلاصة <i>*</i></h2>
+      <p class="note">حرّك الدبوس حتى يوقف على باب المحل بالضبط، ولا دوس على الخريطة.</p>
+      <div class="mapwrap pick"><div id="pickMap"></div></div>
+      <p class="pickinfo" id="pickInfo">—</p>
+      <button class="btn" id="fUseLoc"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> استعمل موقعي</button>
+    </section>
+    <section class="sec">
+      <button class="btn primary big" id="fSend">صيفط المحل</button>
+      <p class="note">كنتحققو من كل محل قبل ما نزيدوه فـ الدليل. المحل كيبان فـ التيليفون ديالك دابا، و عندنا كيوصلنا الطلب.</p>
+    </section>
+    <div id="fDone"></div>
+  `;
+
+  const start = state.origin ? { lat: state.origin.lat, lng: state.origin.lng } : { lat: CASABLANCA.lat, lng: CASABLANCA.lng };
+  const pick = { lat: start.lat, lng: start.lng };
+  const m = L.map('pickMap', { center: [pick.lat, pick.lng], zoom: 13, zoomAnimation: false, fadeAnimation: false });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.esri.com">Esri</a>, HERE, Garmin, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(m);
+  const marker = L.marker([pick.lat, pick.lng], { draggable: true }).addTo(m);
+  const info = () => { $('#pickInfo').textContent = pick.lat.toFixed(5) + ' , ' + pick.lng.toFixed(5); };
+  info();
+  marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; info(); });
+  m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; marker.setLatLng(e.latlng); info(); });
+  setTimeout(() => m.invalidateSize(), 80);
+
+  $('#fUseLoc').addEventListener('click', () => {
+    askLocation((o) => {
+      if (!o) return;
+      pick.lat = o.lat; pick.lng = o.lng;
+      marker.setLatLng([o.lat, o.lng]); m.setView([o.lat, o.lng], 17); info();
+      toast('تحط الدبوس على موقعك. حرّكو حتى يوقف على باب المحل.');
+    });
+  });
+
+  $('#fSend').addEventListener('click', () => {
+    const name = $('#fName').value.trim();
+    if (name.length < 2) { toast('كتب سمية المحل'); $('#fName').focus(); return; }
+    const shop = {
+      name: name,
+      cat: +$('#fCat').value,
+      city: state.data.cities[+$('#fCity').value][0],
+      street: $('#fStreet').value.trim(),
+      phone: $('#fPhone').value.trim(),
+      note: $('#fNote').value.trim(),
+      lat: +pick.lat.toFixed(6),
+      lng: +pick.lng.toFixed(6),
+      at: Date.now(),
+    };
+    const all = myShops(); all.push(shop); setMyShops(all); mergeMyShops();
+    const text = shopText(shop);
+    const wa = SUBMIT_TO.whatsapp ? `https://wa.me/${SUBMIT_TO.whatsapp}?text=${encodeURIComponent(text)}` : '';
+    const mail = SUBMIT_TO.email ? `mailto:${SUBMIT_TO.email}?subject=${encodeURIComponent('محل جديد: ' + shop.name)}&body=${encodeURIComponent(text)}` : '';
+    $('#fDone').innerHTML = `
+      <div class="card done">
+        <b>تسجل المحل فـ التيليفون ديالك</b>
+        <p>باش يوصلنا الطلب و نتحققو منو، صيفطو لينا:</p>
+        <div class="acts">
+          ${wa ? `<a class="btn primary" href="${wa}" target="_blank" rel="noopener">صيفط فـ WhatsApp</a>` : ''}
+          ${mail ? `<a class="btn" href="${mail}">صيفط بالإيميل</a>` : ''}
+          <button class="btn" id="fShare">شارك</button>
+          <button class="btn" id="fCopy">نسخ المعلومات</button>
+        </div>
+        <p class="note">إلا ما صيفطتيش، المحل كيبقى غير فـ التيليفون ديالك.</p>
+      </div>`;
+    $('#fDone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const sh = $('#fShare');
+    if (sh) sh.addEventListener('click', () => {
+      if (navigator.share) navigator.share({ text: text }).catch(() => {});
+      else toast('المتصفح ما كيدعمش المشاركة. استعمل النسخ.');
+    });
+    $('#fCopy').addEventListener('click', () => {
+      const done = () => toast('تنسخ. لصقو فـ WhatsApp ولا الإيميل.');
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(() => toast('ما قدرناش ننسخو'));
+      else toast('ما قدرناش ننسخو');
+    });
+  });
+}
+
+function shopText(s) {
+  const cat = state.data.cats[s.cat] ? state.data.cats[s.cat].ar : '';
+  return [
+    'محل جديد فـ دليل الحرفي',
+    'السمية: ' + s.name,
+    'الفئة: ' + cat,
+    'المدينة: ' + s.city,
+    s.street ? 'العنوان: ' + s.street : '',
+    'الإحداثيات: ' + s.lat + ', ' + s.lng,
+    'https://www.google.com/maps?q=' + s.lat + ',' + s.lng,
+    s.phone ? 'التيليفون: ' + s.phone : '',
+    s.note ? 'ملاحظة: ' + s.note : '',
+  ].filter(Boolean).join('\n');
+}
+
 /* ---------- router ---------- */
 function route() {
   if (!state.loaded) return;
@@ -425,6 +578,7 @@ function route() {
   if (parts[0] === 'b' && parts[1]) return renderResults({ kind: 'brand', id: parts[1] });
   if (parts[0] === 'c' && parts[1] !== undefined && parts[1] !== '') return renderResults({ kind: 'cat', id: +parts[1] });
   if (parts[0] === 'q' && parts[1]) return renderResults({ kind: 'query', q: decodeURIComponent(parts[1]) });
+  if (parts[0] === 'add') return renderAdd();
   if (parts[0] === 'near') {
     if (!state.origin) {
       return askLocation((o) => { if (o) renderResults({ kind: 'near' }); else renderHome(); });
@@ -441,6 +595,7 @@ window.addEventListener('hashchange', () => { if (state.map && location.hash.ind
   $('#main').innerHTML = `<div class="loading"><div class="spin"></div>كنحمّلو الخريطة…</div>`;
   try {
     await loadData();
+  mergeMyShops();
   } catch (e) {
     $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود فتح التطبيق، ولا تأكد من الإنترنت.</div>`;
     return;
