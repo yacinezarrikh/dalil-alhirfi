@@ -1,0 +1,70 @@
+const VERSION = 'dalil-v1';
+const SHELL = [
+  './',
+  'index.html',
+  'style.css',
+  'app.js',
+  'manifest.webmanifest',
+  'data/places.json',
+  'vendor/leaflet/leaflet.js',
+  'vendor/leaflet/leaflet.css',
+  'vendor/leaflet/markercluster.js',
+  'vendor/leaflet/MarkerCluster.css',
+  'vendor/leaflet/MarkerCluster.Default.css',
+  'vendor/leaflet/images/marker-icon.png',
+  'vendor/leaflet/images/marker-icon-2x.png',
+  'vendor/leaflet/images/marker-shadow.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon.svg',
+  'fonts/plex-ar-400.woff2',
+  'fonts/plex-ar-500.woff2',
+  'fonts/plex-ar-600.woff2',
+  'fonts/plex-lat-400.woff2',
+  'fonts/plex-lat-500.woff2',
+  'fonts/plex-lat-600.woff2',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+
+  // map tiles: network first, fall back to cache
+  if (url.hostname.endsWith('tile.openstreetmap.org')) {
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        const copy = res.clone();
+        caches.open(VERSION + '-tiles').then((c) => c.put(e.request, copy)).catch(() => {});
+        return res;
+      }).catch(() => caches.match(e.request))
+    );
+    return;
+  }
+
+  if (url.origin !== location.origin) return;
+
+  // app shell + data: cache first, refresh in background
+  e.respondWith(
+    caches.match(e.request, { ignoreSearch: true }).then((hit) => {
+      const net = fetch(e.request).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => hit);
+      return hit || net;
+    })
+  );
+});

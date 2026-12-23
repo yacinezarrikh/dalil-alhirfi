@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دليل الحرفي — فين كاين؟</title>
+<meta name="theme-color" content="#0e5a46">
+<meta name="description" content="قلب على المحلات والبنوك والخدمات فالمغرب وشوف أقرب فرع ليك على الخريطة.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
+<link rel="stylesheet" href="vendor/leaflet/MarkerCluster.Default.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar" id="topbar">
+    <a class="back" id="back" href="#/" hidden aria-label="رجع">›</a>
+    <div class="brandmark" id="mark">د</div>
+    <div class="titles">
+      <h1 id="title">دليل الحرفي</h1>
+      <p id="sub">المحلات والبنوك والخدمات فالمغرب</p>
+    </div>
+    <button class="iconbtn" id="locate" title="قريب مني" aria-label="قريب مني">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>
+    </button>
+  </header>
+
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/leaflet/markercluster.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
