@@ -160,7 +160,7 @@ function renderHome() {
       <h2>تصفح بالفئة</h2>
       <div class="chips">${chips}</div>
     </section>
-    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> ومن دلائل المحلات العمومية، فيها ${state.places.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. الفروع اللي مكتوب عليها «موقع دقيق» عندها إحداثيات مضبوطة، واللي مكتوب عليها «تقريبي حسب العنوان» تحدد موقعها من العنوان اللي نشراتو السلسلة، يعني قريب من المحل ماشي بالضبط.</p>
+    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ${state.places.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. <a href="privacy.html">سياسة الخصوصية</a></p>
   `;
 
   const q = $('#q');

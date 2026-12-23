@@ -7,6 +7,6 @@
 - فلترة بالمدينة، وتصفح بالفئة (بنوك، سوبرماركت، مواد البناء، الأدوات، الخشب، الصباغة، الكهرباء، السباكة…).
 - كيتزاد للشاشة الرئيسية بحال شي تطبيق (PWA)، وكيخدم بلا إنترنت بعد أول فتح (الخريطة كتحتاج إنترنت).
 
-المعطيات: [OpenStreetMap](https://www.openstreetmap.org) (ODbL). الخريطة: بلاطات OpenStreetMap.
+المعطيات: [OpenStreetMap](https://www.openstreetmap.org) (ODbL)، و[Overture Maps](https://overturemaps.org) (CDLA-Permissive-2.0). الخريطة: بلاطات OpenStreetMap.
 
 بنية المشروع: صفحة واحدة (HTML/CSS/JS)، بلا أي مفتاح API وبلا خدمة مدفوعة. المعطيات فـ `data/places.json`.
