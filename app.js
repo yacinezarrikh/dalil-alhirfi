@@ -122,16 +122,20 @@ function renderHome() {
 
   const cats = state.data.cats;
   const counts = {};
-  state.places.forEach((p) => { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+  const bcount = {};
+  state.places.forEach((p) => {
+    counts[p.cat] = (counts[p.cat] || 0) + 1;
+    if (p.brand) bcount[p.brand] = (bcount[p.brand] || 0) + 1;
+  });
 
   const groups = brandGroups().map((g) => `
     <section class="sec">
-      <h2>${g.title} <span class="n">${g.items.reduce((s, x) => s + x[4], 0)} فرع</span></h2>
+      <h2>${g.title} <span class="n">${g.items.reduce((s, x) => s + (bcount[x[0]] || 0), 0)} فرع</span></h2>
       <div class="grid">
         ${g.items.map((b) => `
           <a class="bcard" href="#/b/${b[0]}">
             <span class="mono">${(b[2] || b[1]).trim().charAt(0)}</span>
-            <span class="nm"><b>${b[1]}</b><span class="l1">${b[4]} فرع</span></span>
+            <span class="nm"><b>${b[1]}</b><span class="l1">${bcount[b[0]] || 0} فرع</span></span>
           </a>`).join('')}
       </div>
     </section>`).join('');
