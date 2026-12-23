@@ -323,7 +323,7 @@ function itemHtml(p, idx) {
     <div class="body">
       <b>${escapeHtml(titleOf(p).t)}</b>${titleOf(p).s ? `<span class="lat">${escapeHtml(titleOf(p).s)}</span>` : ''}
       <div class="meta">${dist}${addr}${catl}${hours}</div>
-      <div class="prec ${p.exact ? 'ok' : 'ap'}">${p.exact ? 'موقع دقيق' : 'تقريبي حسب العنوان'}</div>
+      ${p.exact === 1 ? '' : `<div class="prec ${p.exact === 2 ? 'ok' : 'ap'}">${p.exact === 2 ? 'موقع حسب العنوان' : 'تقريبي حسب العنوان'}</div>`}
       <div class="acts">
         <a class="mini go" href="${dir}" target="_blank" rel="noopener">الطريق</a>
         ${p.phone ? `<a class="mini" href="tel:${escapeHtml(p.phone.split(/[;,]/)[0])}">اتصال</a>` : ''}
