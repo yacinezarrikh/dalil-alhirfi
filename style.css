@@ -140,6 +140,9 @@ select.city{
 }
 .rcard .body{flex:1;min-width:0}
 .rcard .body b{font-size:15px;font-weight:600;display:block}
+.rcard .prec{display:inline-block;font-size:11px;margin-top:6px;padding:3px 8px;border-radius:8px}
+.rcard .prec.ok{background:var(--green-soft);color:var(--green)}
+.rcard .prec.ap{background:#f6ecd9;color:#8a6316}
 .rcard .body .lat{display:block;font-size:12px;color:var(--muted);margin-top:1px;unicode-bidi:isolate}
 .rcard .meta{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px 10px}
 .rcard .meta .d{color:var(--green);font-weight:500}

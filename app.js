@@ -69,7 +69,7 @@ async function loadData() {
       i,
       name: r[0], lat: r[1], lng: r[2], cat: r[3], catName: cat ? cat.ar : '',
       brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '', brandAl: b && b[5] ? b[5] : '',
-      street: r[5] || '', phone: r[6] || '', hours: r[7] || '', latin: r[8] || '',
+      street: r[5] || '', phone: r[6] || '', hours: r[7] || '', latin: r[8] || '', exact: r[9] === undefined ? 1 : r[9],
     };
     p.q = arNorm([p.name, p.brandAr, p.brandLat, p.brandAl, p.catName].join(' '));
     return p;
@@ -156,7 +156,7 @@ function renderHome() {
       <h2>تصفح بالفئة</h2>
       <div class="chips">${chips}</div>
     </section>
-    <p class="note">المعطيات من خريطة <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، فيها ${state.places.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. يمكن يكون ناقص شي فرع جديد ما تسجلش بعد.</p>
+    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> ومن دلائل المحلات العمومية، فيها ${state.places.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. الفروع اللي مكتوب عليها «موقع دقيق» عندها إحداثيات مضبوطة، واللي مكتوب عليها «تقريبي حسب العنوان» تحدد موقعها من العنوان اللي نشراتو السلسلة، يعني قريب من المحل ماشي بالضبط.</p>
   `;
 
   const q = $('#q');
@@ -319,6 +319,7 @@ function itemHtml(p, idx) {
     <div class="body">
       <b>${escapeHtml(titleOf(p).t)}</b>${titleOf(p).s ? `<span class="lat">${escapeHtml(titleOf(p).s)}</span>` : ''}
       <div class="meta">${dist}${addr}${catl}${hours}</div>
+      <div class="prec ${p.exact ? 'ok' : 'ap'}">${p.exact ? 'موقع دقيق' : 'تقريبي حسب العنوان'}</div>
       <div class="acts">
         <a class="mini go" href="${dir}" target="_blank" rel="noopener">الطريق</a>
         ${p.phone ? `<a class="mini" href="tel:${escapeHtml(p.phone.split(/[;,]/)[0])}">اتصال</a>` : ''}
