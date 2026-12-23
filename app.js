@@ -69,7 +69,7 @@ async function loadData() {
       i,
       name: r[0], lat: r[1], lng: r[2], cat: r[3], catName: cat ? cat.ar : '',
       brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '', brandAl: b && b[5] ? b[5] : '',
-      street: r[5] || '', phone: r[6] || '', hours: r[7] || '',
+      street: r[5] || '', phone: r[6] || '', hours: r[7] || '', latin: r[8] || '',
     };
     p.q = arNorm([p.name, p.brandAr, p.brandLat, p.brandAl, p.catName].join(' '));
     return p;
@@ -298,6 +298,14 @@ function nearCity(p) {
   return best;
 }
 
+const AR_RE = /[\u0600-\u06FF]/;
+
+function titleOf(p) {
+  if (AR_RE.test(p.name)) return { t: p.name, s: p.latin || '' };
+  if (p.brandAr) return { t: p.brandAr, s: p.name };
+  return { t: p.name, s: '' };
+}
+
 function itemHtml(p, idx) {
   const dist = p.d != null ? `<span class="d">${fmtDist(p.d)}</span>` : '';
   const near = nearCity(p);
@@ -309,7 +317,7 @@ function itemHtml(p, idx) {
   return `<div class="rcard" data-i="${p.i}">
     <span class="idx">${idx}</span>
     <div class="body">
-      <b>${escapeHtml(p.name)}</b>
+      <b>${escapeHtml(titleOf(p).t)}</b>${titleOf(p).s ? `<span class="lat">${escapeHtml(titleOf(p).s)}</span>` : ''}
       <div class="meta">${dist}${addr}${catl}${hours}</div>
       <div class="acts">
         <a class="mini go" href="${dir}" target="_blank" rel="noopener">الطريق</a>
@@ -353,9 +361,9 @@ function initMap() {
     markerZoomAnimation: false,
   });
   state.map.zoomControl.setPosition('topleft');
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    attribution: 'الخريطة &copy; <a href="https://www.esri.com">Esri</a> - Esri, HERE, Garmin, USGS, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(state.map);
   state.layer = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 46, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16 }).addTo(state.map);
   setTimeout(() => state.map.invalidateSize(), 60);
@@ -373,7 +381,7 @@ function drawMap(list) {
       title: p.name,
       keyboard: false,
     });
-    m.bindPopup(`<b>${escapeHtml(p.name)}</b><div class="pp">${escapeHtml(p.street || p.catName)}</div>
+    m.bindPopup(`<b>${escapeHtml(titleOf(p).t)}</b><div class="pp">${escapeHtml(p.street || titleOf(p).s || p.catName)}</div>
       <div class="pp"><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">الطريق ←</a></div>`);
     m.on('click', () => {});
     m.addTo(state.layer);

@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
 
   // map tiles: network first, fall back to cache
-  if (url.hostname.endsWith('tile.openstreetmap.org')) {
+  if (url.hostname.endsWith('arcgisonline.com')) {
     e.respondWith(
       fetch(e.request).then((res) => {
         const copy = res.clone();
