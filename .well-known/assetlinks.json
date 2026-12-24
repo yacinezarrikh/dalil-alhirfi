@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "ma.dalilalhirfi.app",
+    "sha256_cert_fingerprints": ["F0:11:83:A3:D2:A8:D0:1B:6E:54:1D:EB:5B:AB:AA:ED:69:F6:3F:3F:A1:D7:57:23:28:BD:20:FA:1D:E8:0E:8F"]
+  }
+}]
