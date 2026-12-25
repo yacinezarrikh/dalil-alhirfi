@@ -423,7 +423,7 @@ function focusPlace(p) {
 
 /* ---------- زيد محلك ---------- */
 /* فين كتتوصل الطلبات: عمّر النمرة (بصيغة دولية بلا +) و/ولا الإيميل */
-const SUBMIT_TO = { whatsapp: '', email: '' };  /* الإيميل اللي كتوصل عليه طلبات المحلات */
+const SUBMIT_TO = { whatsapp: '', email: 'dalilalhirfi@gmail.com' };  /* الإيميل اللي كتوصل عليه طلبات المحلات */
 const MY_KEY = 'dalil_my_shops_v1';
 
 function myShops() { try { return JSON.parse(localStorage.getItem(MY_KEY) || '[]'); } catch (e) { return []; } }
