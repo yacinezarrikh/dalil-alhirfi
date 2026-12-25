@@ -161,6 +161,7 @@ function renderHome() {
       <h2>تصفح بالفئة</h2>
       <div class="chips">${chips}</div>
     </section>
+    ${myShopsSection()}
     <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ${state.places.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. <a href="privacy.html">سياسة الخصوصية</a></p>
   `;
 
@@ -173,6 +174,7 @@ function renderHome() {
     const v = q.value.trim();
     if (v.length >= 3) q._t = setTimeout(() => { location.hash = '#/q/' + encodeURIComponent(v); }, 700);
   });
+  wireMyList();
   $('#nearBtn').addEventListener('click', () => askLocation(() => { location.hash = '#/near'; }));
   $('#citySel').addEventListener('change', (e) => {
     const idx = e.target.value;
@@ -421,7 +423,7 @@ function focusPlace(p) {
 
 /* ---------- زيد محلك ---------- */
 /* فين كتتوصل الطلبات: عمّر النمرة (بصيغة دولية بلا +) و/ولا الإيميل */
-const SUBMIT_TO = { whatsapp: '', email: '' };
+const SUBMIT_TO = { whatsapp: '', email: '' };  /* الإيميل اللي كتوصل عليه طلبات المحلات */
 const MY_KEY = 'dalil_my_shops_v1';
 
 function myShops() { try { return JSON.parse(localStorage.getItem(MY_KEY) || '[]'); } catch (e) { return []; } }
@@ -446,6 +448,44 @@ function clearMap() {
     try { if (state.layer) state.layer.clearLayers(); state.map.off(); state.map.remove(); } catch (e) {}
     state.map = null; state.layer = null; state.markers = [];
   }
+}
+
+
+function mailHref(s) {
+  if (!SUBMIT_TO.email) return '';
+  const cat = state.data.cats[s.cat] ? state.data.cats[s.cat].ar : '';
+  const subject = 'محل جديد: ' + s.name + (s.city ? ' — ' + s.city : '');
+  return 'mailto:' + SUBMIT_TO.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(shopText(s));
+}
+
+function markSent(i) {
+  const all = myShops();
+  if (all[i]) { all[i].sent = true; setMyShops(all); }
+}
+
+function myShopsSection() {
+  const mine = myShops();
+  if (!mine.length) return '';
+  const rows = mine.map((s, i) => {
+    const href = mailHref(s);
+    return `<div class="myrow">
+      <div class="mbody"><b>${escapeHtml(s.name)}</b><span class="l1">${escapeHtml(s.city || '')} · ${s.sent ? 'متصيفط' : 'ما تصيفطش'}</span></div>
+      ${s.sent ? '' : (href ? `<a class="mini go" href="${href}" data-sent="${i}">صيفط</a>` : `<button class="mini" data-copy="${i}">نسخ</button>`)}
+      <button class="mini" data-del="${i}">حيد</button>
+    </div>`;
+  }).join('');
+  return `<section class="sec"><h2>طلباتي <span class="n">${mine.length}</span></h2><div class="mylist">${rows}</div></section>`;
+}
+
+function wireMyList() {
+  $$('[data-sent]').forEach((a) => a.addEventListener('click', () => { markSent(+a.dataset.sent); setTimeout(() => renderHome(), 400); }));
+  $$('[data-del]').forEach((b) => b.addEventListener('click', () => {
+    const all = myShops(); all.splice(+b.dataset.del, 1); setMyShops(all); mergeMyShops(); renderHome();
+  }));
+  $$('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+    const s = myShops()[+b.dataset.copy];
+    if (s && navigator.clipboard) navigator.clipboard.writeText(shopText(s)).then(() => toast('تنسخ')).catch(() => {});
+  }));
 }
 
 function renderAdd() {
@@ -534,14 +574,16 @@ function renderAdd() {
         <b>تسجل المحل فـ التيليفون ديالك</b>
         <p>باش يوصلنا الطلب و نتحققو منو، صيفطو لينا:</p>
         <div class="acts">
-          ${wa ? `<a class="btn primary" href="${wa}" target="_blank" rel="noopener">صيفط فـ WhatsApp</a>` : ''}
-          ${mail ? `<a class="btn" href="${mail}">صيفط بالإيميل</a>` : ''}
+          ${mail ? `<a class="btn primary" href="${mail}" id="fMail">صيفط بالإيميل</a>` : ''}
+          ${wa ? `<a class="btn${mail ? '' : ' primary'}" href="${wa}" target="_blank" rel="noopener">صيفط فـ WhatsApp</a>` : ''}
           <button class="btn" id="fShare">شارك</button>
           <button class="btn" id="fCopy">نسخ المعلومات</button>
         </div>
         <p class="note">إلا ما صيفطتيش، المحل كيبقى غير فـ التيليفون ديالك.</p>
       </div>`;
     $('#fDone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const fm = $('#fMail');
+    if (fm) fm.addEventListener('click', () => markSent(all.length - 1));
     const sh = $('#fShare');
     if (sh) sh.addEventListener('click', () => {
       if (navigator.share) navigator.share({ text: text }).catch(() => {});
