@@ -49,6 +49,11 @@ function haversine(a, b, c, d) {
 
 function trDom(root) { if (window.I18N) I18N.translateDom(root || document.body); }
 
+function syncHdrH() {
+  const tb = document.getElementById('topbar');
+  if (tb) document.documentElement.style.setProperty('--hdr-h', tb.offsetHeight + 'px');
+}
+
 function bindLang() {
   const b = document.getElementById('lang');
   if (!b || b._bound) return;
@@ -521,6 +526,13 @@ function renderResults(view) {
     <div class="list" id="list"></div>
   `;
 
+  // ارتفاع الهيدر الثابت: باش الشريط يلصق تحتو بلا ما يبان نص عنصر
+  syncHdrH();
+  if (!window._hdrBound) {
+    window._hdrBound = true;
+    window.addEventListener('resize', syncHdrH);
+  }
+
   const q2 = $('#q2');
   q2.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && q2.value.trim().length >= 2) location.hash = '#/q/' + encodeURIComponent(q2.value.trim());
@@ -603,7 +615,8 @@ function itemHtml(p, idx) {
     ${catIcon(p.cat)}
     <div class="body">
       <b>${escapeHtml(titleOf(p).t)}</b>${titleOf(p).s ? `<span class="lat">${escapeHtml(titleOf(p).s)}</span>` : ''}
-      <div class="meta">${dist}${addr}${catl}${hours}</div>
+      ${dist ? `<div class="distline">${dist}</div>` : ''}
+      <div class="meta">${addr}${catl}${hours}</div>
       ${p.exact === 1 ? '' : (p.exact === 3 ? `<div class="prec ap">محلك — ماشي متأكد بعد</div>` : `<div class="prec ${p.exact === 2 ? 'ok' : 'ap'}">${p.exact === 2 ? 'موقع حسب العنوان' : 'تقريبي حسب العنوان'}</div>`)}
     </div>
     <div class="acts">
@@ -963,7 +976,7 @@ function shopText(s) {
 
 /* ---------- router ---------- */
 function route() {
-  setTimeout(() => trDom(), 0);   // الترجمة كتطبق من بعد ما يكمل الرسم
+  setTimeout(() => { trDom(); syncHdrH(); }, 0);   // الترجمة و ارتفاع الهيدر من بعد ما يكمل الرسم
   if (!state.loaded) {
     const h0 = location.hash.replace(/^#\/?/, '');
     if (!h0) return renderHome();          // الرئيسية كتبنى من stats، بلا ما تستنى الدليل
@@ -1047,6 +1060,7 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
   };
   setTimeout(() => { startFullLoad(); }, 4000);
   bindLang();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncHdrH()).catch(() => {});
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
