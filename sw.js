@@ -1,10 +1,11 @@
-const VERSION = 'dalil-v39';
+const VERSION = 'dalil-v41';
 const SHELL = [
   './',
   'index.html',
   'style.css',
   'fonts.css',
   'app.js',
+  'i18n.js',
   'manifest.webmanifest',
   'data/places.json',
   'data/stats.json',

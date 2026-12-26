@@ -47,6 +47,21 @@ function haversine(a, b, c, d) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+function trDom(root) { if (window.I18N) I18N.translateDom(root || document.body); }
+
+function bindLang() {
+  const b = document.getElementById('lang');
+  if (!b || b._bound) return;
+  b._bound = true;
+  if (window.I18N) I18N.setLang(I18N.lang);
+  b.addEventListener('click', () => {
+    if (!window.I18N) return;
+    I18N.setLang(I18N.lang === 'fr' ? 'ar' : 'fr');
+    route();
+    trDom();
+  });
+}
+
 function hideToast() {
   const t = document.getElementById('toast');
   clearTimeout(toast._t);
@@ -55,7 +70,7 @@ function hideToast() {
 
 function toast(msg, ms) {
   const t = $('#toast');
-  t.textContent = msg;
+  t.textContent = (window.I18N ? I18N.T(msg) : msg);
   t.hidden = false;
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { t.hidden = true; }, ms || 3200);
@@ -334,7 +349,7 @@ function renderHome() {
       <div class="chips">${chips}</div>
     </section>
     ${myShopsSection()}
-    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ${totalVerified.toLocaleString('en')} محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. <a href="privacy.html">سياسة الخصوصية</a></p>
+    <p class="note">${window.I18N ? I18N.footNote(totalVerified) : 'المعطيات من OpenStreetMap و Overture Maps: ' + totalVerified + ' محل وفرع وخدمة فالمغرب.'}</p>
   `;
 
   const q = $('#q');
@@ -576,6 +591,7 @@ function drawList(list) {
 
   const more = $('#moreBtn');
   if (more) more.addEventListener('click', () => { state.shown += 40; drawList(list); });
+  trDom(el);
   $$('.rcard [data-map]', el).forEach((b) => {
     b.addEventListener('click', () => {
       const p = list.find((x) => x.i === +b.dataset.map);
@@ -782,6 +798,7 @@ function renderAdd() {
   });
   }).catch(() => {});
 
+  trDom();
   $('#fSend').addEventListener('click', () => {
     const name = $('#fName').value.trim();
     if (name.length < 2) { toast('كتب سمية المحل'); $('#fName').focus(); return; }
@@ -848,6 +865,7 @@ function shopText(s) {
 
 /* ---------- router ---------- */
 function route() {
+  setTimeout(() => trDom(), 0);   // الترجمة كتطبق من بعد ما يكمل الرسم
   if (!state.loaded) {
     const h0 = location.hash.replace(/^#\/?/, '');
     if (!h0) return renderHome();          // الرئيسية كتبنى من stats، بلا ما تستنى الدليل
@@ -881,7 +899,9 @@ function route() {
     }
     return renderResults({ kind: 'near' });
   }
-  return renderHome();
+  const r = renderHome();
+  trDom();
+  return r;
 }
 
 /* ---------- boot ---------- */
@@ -921,6 +941,7 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
     return state.loadPromise;
   };
   setTimeout(() => { startFullLoad(); }, 4000);
+  bindLang();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

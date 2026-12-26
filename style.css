@@ -246,3 +246,12 @@ select.city{
 .leaflet-attribution-flag{display:none !important}
 /* تنبيه المسافة فوسط الصفحة، ماشي فوق النتائج */
 .approxnote{margin:0;padding:9px 14px;background:#f6ecd9;color:#6b4f12;font-size:12.5px;line-height:1.6;border-bottom:1px solid #e6d6b4}
+/* زر تبديل اللغة */
+.langbtn{font-size:13px;font-weight:600;letter-spacing:.02em;min-width:44px}
+[dir="ltr"] .back svg{transform:scaleX(-1)}
+
+/* فـ الفرنسية (LTR) زر "كل المغرب" و العدّاد كيتنقلو بعيد على أزرار الزوم و على الإسناد */
+[dir="ltr"] .mapwrap .fitall{inset-inline-start:auto;inset-inline-end:12px}
+[dir="ltr"] .mapwrap .maptag{inset-inline-end:auto;inset-inline-start:12px}
+/* العنوان الفرعي فالفرنسية أطول، كنخليوه يتقسم على جوج سطور */
+[dir="ltr"] .titles p{white-space:normal;line-height:1.35;max-height:2.7em}
