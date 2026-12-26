@@ -152,7 +152,7 @@ function streamAllShards() {
         else renderResults(sv);
       }
     }
-    if (done === total) {
+    if (done === total && acc.length) {
       state.places = mapRows(acc);
       mergeMyShops();
       state.loaded = true;
@@ -183,13 +183,16 @@ function streamAllShards() {
   const workers = [];
   for (let k = 0; k < 6; k++) workers.push(worker());
   state.shardsPromise = Promise.all(workers).then(() => {
-    if (!state.loaded) {
+    if (state.loaded) return;
+    // كل الشظايا فشلو: الملف الكامل كحل أخير، و إلا هو تاني فشل كنعلنو الخطأ
+    state.shardsPromise = null;
+    return (startFullLoad ? startFullLoad() : Promise.resolve(null)).then(() => {
+      if (state.loaded) return;
       state.loadError = true;
-      state.shardsPromise = null;
       $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b><span class="lerrmsg">عاود المحاولة، ولا تأكد من الإنترنت.</span><div class="lerrbtns"><button class="retrybtn" id="retryAll" type="button">عاود المحاولة</button></div></div>`;
       const rb = document.getElementById('retryAll');
       if (rb) rb.addEventListener('click', () => { state.loadError = false; route(); streamAllShards(); });
-    }
+    });
   });
   return state.shardsPromise;
 }
@@ -370,9 +373,7 @@ function renderHome() {
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="شنو كتقلب عليه؟ بيم، بريد بنك…" aria-label="قلب">
       <span class="mag" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg></span>
     </div>
-    ${state.loaded ? '' : (state.loadError
-      ? '<div class="loaderr" id="loaderr"><span class="lerrmsg">ما قدرناش نحمّلو الدليل.</span><button class="retrybtn" id="retryLoad" type="button">عاود المحاولة</button></div>'
-      : '<p class="loadhint" id="loadhint">كنحمّلو الدليل فالكواليس… البحث كيخدم من بعد شوية</p>')}
+    ${state.loadError ? '<div class="loaderr" id="loaderr"><span class="lerrmsg">ما قدرناش نحمّلو الدليل.</span><button class="retrybtn" id="retryLoad" type="button">عاود المحاولة</button></div>' : ''}
     <div class="quick">
       <button class="btn primary" id="nearBtn"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> قريب مني</button>
       <select class="city" id="citySel" aria-label="المدينة">${cityOptions()}</select>
@@ -388,7 +389,7 @@ function renderHome() {
   `;
 
   const rl = $('#retryLoad');
-  if (rl) rl.addEventListener('click', () => { state.loadError = false; renderHome(); if (startFullLoad) startFullLoad(); });
+  if (rl) rl.addEventListener('click', () => { state.loadError = false; renderHome(); route(); });
 
   const q = $('#q');
   q.addEventListener('keydown', (e) => {
@@ -1021,6 +1022,19 @@ let startFullLoad = null;
 window.addEventListener('hashchange', () => { hideToast(); if (state.map && location.hash.indexOf('/near') < 0) { /* keep */ } route(); });
 
 (async function boot() {
+  // الحل الأخير (الملف الكامل) خاصو يكون معرّف قبل أول route
+  startFullLoad = () => {
+    if (state.loadPromise) return state.loadPromise;
+    state.loadPromise = loadData().then(() => {
+      mergeMyShops();
+      route();
+    }).catch(() => {
+      state.loadPromise = null;
+      return null;   // الملف الكامل حل أخير فقط: فشلو ما كيعلنش خطأ فشاشة خدامة
+    });
+    return state.loadPromise;
+  };
+
   // 1) stats الصغير أولاً: الرئيسية كتولي قابلة للاستعمال فثواني
   const st = await loadStats();
   if (st) {
@@ -1043,22 +1057,6 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
   };
   if (window.requestIdleCallback) requestIdleCallback(loadFonts, { timeout: 2000 }); else setTimeout(loadFonts, 1200);
   // 2) الدليل الكامل كينزل فالكواليس من بعد ما الشاشة تبان، بلا ما يزاحم شظايا الفئات
-  startFullLoad = () => {
-    if (state.loadPromise) return state.loadPromise;
-    state.loadPromise = loadData().then(() => {
-      mergeMyShops();
-      route();
-    }).catch(() => {
-      state.loadPromise = null;
-      state.loadError = true;
-      if (state.view && state.view.kind === 'home') route();
-      else if (state.view && state.view.kind === 'query') route();
-      else $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود فتح التطبيق، ولا تأكد من الإنترنت.</div>`;
-      return null;
-    });
-    return state.loadPromise;
-  };
-  setTimeout(() => { startFullLoad(); }, 4000);
   bindLang();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncHdrH()).catch(() => {});
   if ('serviceWorker' in navigator) {

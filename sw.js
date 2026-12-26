@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v57';
+const VERSION = 'dalil-v60';
 const SHELL = [
   './',
   'index.html',
@@ -7,7 +7,6 @@ const SHELL = [
   'app.js',
   'i18n.js',
   'manifest.webmanifest',
-  'data/places.json',
   'data/stats.json',
   'vendor/leaflet/leaflet.js',
   'vendor/leaflet/leaflet.css',
