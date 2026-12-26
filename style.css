@@ -271,3 +271,7 @@ select.city{
 
 .rcard{cursor:pointer}
 .rcard:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+/* النافذة الصغيرة فوق الخريطة: سمية المحل و رابط الطريق، بلا حشو */
+.leaflet-popup-content{margin:8px 12px;font-size:13px;line-height:1.5}
+.leaflet-popup-content .pp{margin:2px 0 0}
+.leaflet-popup-content-wrapper{border-radius:10px}

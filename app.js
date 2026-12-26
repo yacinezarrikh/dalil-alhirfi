@@ -139,7 +139,7 @@ function streamAllShards() {
     state.shardRows = mapRows(acc);
     const now = Date.now();
     const sv = state.shardView;
-    if (sv && sv.kind === 'query' && now - lastRender > 400) {
+    if (sv && sv.kind === 'query' && now - lastRender > 1200) {
       const hits = pickPlaces(sv);
       if (hits.length) {
         lastRender = now;
@@ -153,7 +153,15 @@ function streamAllShards() {
       state.loaded = true;
       state.shardRows = null;
       state.shardView = null;
-      route();
+      if (state.userInteracted && state.view && state.view.kind === 'query' && $('#list')) {
+        // المستخدم كيتفاعل مع الخريطة: كنكمّلو اللائحة بلا ما نعاودو نبنيو الخريطة
+        const full = sortPlaces(pickPlaces(state.view));
+        const tag = document.querySelector('.maptag');
+        if (tag) tag.textContent = full.length + (window.I18N && I18N.lang === 'fr' ? ' résultats' : ' نتيجة');
+        drawList(full);
+      } else {
+        route();
+      }
     }
   };
   // كنبداو بالشظايا الصغيرة: النتائج كتظهر أسرع، و الكبيرة كتكمل من بعد
@@ -613,8 +621,11 @@ function updateResultsInPlace() {
   const list = sortPlaces(pickPlaces(state.view));
   const tag = document.querySelector('.maptag');
   if (tag) tag.textContent = list.length + (window.I18N && I18N.lang === 'fr' ? ' résultats' : ' نتيجة');
-  drawList(list);
-  drawMap(list);
+  // إلا كانت اللائحة عامرة، كنبدلو غير العدد: ما كنعاودوش نبنيو الكارت باش ما تضيعش الضغطة
+  if (listEl.querySelectorAll('.rcard').length < 40) {
+    drawList(list);
+    drawMap(list);
+  }
 }
 
 function drawList(list) {
@@ -630,26 +641,30 @@ function drawList(list) {
   const more = $('#moreBtn');
   if (more) more.addEventListener('click', () => { state.shown += 40; drawList(list); });
   trDom(el);
-  $$('.rcard [data-map]', el).forEach((b) => {
-    b.addEventListener('click', () => {
-      const p = list.find((x) => x.i === +b.dataset.map);
-      focusPlace(p);
-    });
-  });
-  // الكارت كامل كيتدوس: كيوري المحل فالخريطة (بحال زر الخريطة)
-  $$('.rcard', el).forEach((card) => {
-    const p = list.find((x) => x.i === +card.dataset.i);
-    if (!p) return;
-    card.setAttribute('role', 'button');
-    card.setAttribute('tabindex', '0');
-    const open = (e) => {
-      if (e && e.target && e.target.closest && e.target.closest('a,button')) return;
+  $$('.rcard', el).forEach((card) => { card.setAttribute('role', 'button'); card.setAttribute('tabindex', '0'); });
+  state.listItems = list;
+  if (!el._delegated) {
+    el._delegated = true;
+    el.addEventListener('click', (e) => {
+      const card = e.target.closest && e.target.closest('.rcard');
+      if (!card) return;
+      const p = (state.listItems || []).find((x) => x.i === +card.dataset.i);
+      if (!p) return;
+      if (e.target.closest('a,button')) return;   // الأزرار و الروابط عندهم خدمتهم
       state.userInteracted = true;
       focusPlace(p);
-    };
-    card.addEventListener('click', open);
-    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusPlace(p); } });
-  });
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest && e.target.closest('.rcard');
+      if (!card) return;
+      const p = (state.listItems || []).find((x) => x.i === +card.dataset.i);
+      if (!p) return;
+      e.preventDefault();
+      state.userInteracted = true;
+      focusPlace(p);
+    });
+  }
 }
 
 /* ---------- map ---------- */
@@ -674,6 +689,18 @@ function initMap() {
   setTimeout(() => { if (state.map) state.map.invalidateSize(); }, 60);
 }
 
+function makePlaceMarker(p) {
+  const m = L.marker([p.lat, p.lng], {
+    icon: L.divIcon({ className: 'dot', html: '<i></i>', iconSize: [14, 14], iconAnchor: [7, 7], popupAnchor: [0, -8] }),
+    title: p.name,
+    keyboard: false,
+  });
+  m.bindPopup(`<b>${escapeHtml(titleOf(p).t)}</b>
+    <div class="pp"><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${window.I18N ? I18N.T('الطريق ←') : 'الطريق ←'}</a></div>`,
+    { autoPan: true, autoPanPadding: [14, 14], closeButton: false });
+  return m;
+}
+
 function drawMap(list) {
   if (!state.map) return;
   state.layer.clearLayers();
@@ -681,14 +708,7 @@ function drawMap(list) {
   const shown = list.slice(0, 400);
   const bounds = [];
   shown.forEach((p) => {
-    const m = L.marker([p.lat, p.lng], {
-      icon: L.divIcon({ className: 'dot', html: '<i></i>', iconSize: [14, 14], iconAnchor: [7, 7], popupAnchor: [0, -8] }),
-      title: p.name,
-      keyboard: false,
-    });
-    m.bindPopup(`<b>${escapeHtml(titleOf(p).t)}</b><div class="pp">${escapeHtml(p.street || titleOf(p).s || p.catName)}</div>
-      <div class="pp"><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">الطريق ←</a></div>`);
-    m.on('click', () => {});
+    const m = makePlaceMarker(p);
     m.addTo(state.layer);
     state.markers.push({ m, p });
     bounds.push([p.lat, p.lng]);
@@ -711,7 +731,13 @@ function drawMap(list) {
 function focusPlace(p) {
   if (!state.map || !p) return;
   state.map.setView([p.lat, p.lng], 16);
-  const hit = state.markers.find((x) => x.p.i === p.i);
+  let hit = state.markers.find((x) => x.p.i === p.i);
+  if (!hit && state.layer) {
+    // الماركر ما كانش مرسوم (اللائحة تبدلت و احنا كنحمّلو)، كنصاوبوه دابا باش النافذة تبان
+    const m = makePlaceMarker(p).addTo(state.layer);
+    hit = { m, p };
+    state.markers.push(hit);
+  }
   if (hit) hit.m.openPopup();
   const card = $(`.rcard[data-i="${p.i}"]`);
   if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -923,15 +949,15 @@ function renderAdd() {
 function shopText(s) {
   const cat = state.data.cats[s.cat] ? state.data.cats[s.cat].ar : '';
   return [
-    'محل جديد فـ دليل الحرفي',
-    'السمية: ' + s.name,
-    'الفئة: ' + cat,
-    'المدينة: ' + s.city,
-    s.street ? 'العنوان: ' + s.street : '',
-    'الإحداثيات: ' + s.lat + ', ' + s.lng,
+    (window.I18N ? I18N.T('محل جديد فـ دليل الحرفي') : 'محل جديد فـ دليل الحرفي'),
+    (window.I18N ? I18N.T('السمية:') : 'السمية:') + ' ' + s.name,
+    (window.I18N ? I18N.T('الفئة:') : 'الفئة:') + ' ' + cat,
+    (window.I18N ? I18N.T('المدينة:') : 'المدينة:') + ' ' + s.city,
+    s.street ? (window.I18N ? I18N.T('العنوان:') : 'العنوان:') + ' ' + s.street : '',
+    (window.I18N ? I18N.T('الإحداثيات:') : 'الإحداثيات:') + ' ' + s.lat + ', ' + s.lng,
     'https://www.google.com/maps?q=' + s.lat + ',' + s.lng,
-    s.phone ? 'التيليفون: ' + s.phone : '',
-    s.note ? 'ملاحظة: ' + s.note : '',
+    s.phone ? (window.I18N ? I18N.T('التيليفون:') : 'التيليفون:') + ' ' + s.phone : '',
+    s.note ? (window.I18N ? I18N.T('ملاحظة:') : 'ملاحظة:') + ' ' + s.note : '',
   ].filter(Boolean).join('\n');
 }
 
