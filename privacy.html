@@ -6,16 +6,22 @@
 <title>سياسة الخصوصية — دليل الحرفي</title>
 <meta name="theme-color" content="#0e5a46">
 <style>
-  :root { --green:#0e5a46; --paper:#f6f3ea; --ink:#1c2622; --muted:#5d6b64; }
+  :root { --green:#0e5a46; --paper:#f6f3ea; --ink:#1c2622; --muted:#5f6d65; }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--paper); color: var(--ink);
     font-family: -apple-system, "Segoe UI", Roboto, "Noto Naskh Arabic", "Noto Sans Arabic", sans-serif;
     line-height: 1.75; font-size: 17px;
   }
-  header { background: var(--green); color: #fff; padding: 22px 20px; }
+  header { background: var(--green); color: #fff; padding: 22px 20px; display: flex; align-items: flex-start; gap: 14px; }
+  header .ht { flex: 1; min-width: 0; }
   header h1 { margin: 0; font-size: 21px; font-weight: 600; }
-  header p { margin: 6px 0 0; font-size: 14px; opacity: .85; }
+  header p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
+  .langsw {
+    flex: 0 0 auto; background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.45);
+    border-radius: 10px; min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 14px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+  }
   main { max-width: 720px; margin: 0 auto; padding: 22px 20px 60px; }
   h2 { font-size: 18px; margin: 28px 0 8px; color: var(--green); }
   p, li { margin: 8px 0; }
@@ -23,18 +29,22 @@
   a { color: var(--green); }
   .card { background: #fff; border: 1px solid #e3ddcd; border-radius: 14px; padding: 16px 18px; margin: 16px 0; }
   .muted { color: var(--muted); font-size: 14px; }
-  hr { border: 0; border-top: 1px solid #e3ddcd; margin: 36px 0; }
-  .fr { direction: ltr; text-align: left; }
-  .back { display: inline-block; margin-top: 26px; text-decoration: none; font-weight: 600; }
+  .back { display: inline-block; margin-top: 26px; text-decoration: none; font-weight: 600; min-height: 44px; line-height: 44px; }
+  [hidden] { display: none !important; }
+  html[dir="ltr"] body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 </style>
 </head>
 <body>
 <header>
-  <h1>سياسة الخصوصية — دليل الحرفي</h1>
-  <p>آخر تحديث: 23 دجنبر 2026</p>
+  <div class="ht">
+    <h1 id="ptitle">سياسة الخصوصية — دليل الحرفي</h1>
+    <p id="pupd">آخر تحديث: 26 دجنبر 2026</p>
+  </div>
+  <button class="langsw" id="plang" type="button">FR</button>
 </header>
 <main>
 
+<section id="doc-ar" lang="ar" dir="rtl">
 <p>«دليل الحرفي» تطبيق كيعاونك تلقى المحلات والبنوك والخدمات القريبة منك فالمغرب، وتشوف الفروع ديالها على الخريطة. هاد الصفحة كتشرح شنو كناخدو من المعطيات وشنو ما كناخدوهش.</p>
 
 <h2>1. ما كناخدوش معطيات شخصية</h2>
@@ -59,35 +69,84 @@
 <h2>5. التخزين فـ التيليفون</h2>
 <p>التطبيق كيخزن ملفاتو (الصفحة، الخريطة، اللائحة) فـ التيليفون ديالك باش يخدم بلا إنترنت. هاد التخزين كيبقى فـ الجهاز ديالك، وكتقدر تحيدو بمسح معطيات التطبيق ولا بإزالة التطبيق.</p>
 
-
-<h2>5. «زيد محلك»</h2>
+<h2>6. «زيد محلك»</h2>
 <p>إلا عمّرت معلومات المحل ديالك (السمية، الفئة، المدينة، العنوان، التيليفون، و البلاصة على الخريطة)، هاد المعلومات كتتخزن غير فـ التيليفون ديالك. ما كتتصيفطش لأي سيرفر ديالنا.</p>
 <p>باش توصلنا، كتصيفطها انت بنفسك من WhatsApp ولا الإيميل ديالك. اللي كيوصلنا هو غير اللي صيفطتي. كنستعملوه باش نتحققو من المحل و نزيدوه فـ الدليل، و كتقدر تطلب منا نحيدوه فـ أي وقت من نفس الرابط اللي تحت.</p>
 
-<h2>6. الأطفال</h2>
+<h2>7. الأطفال</h2>
 <p>التطبيق ماشي موجه للأطفال أقل من 13 عام، وما كنجمعوش معطيات عليهم.</p>
 
-<h2>7. التغييرات</h2>
+<h2>8. التغييرات</h2>
 <p>إلا بدلنا شي حاجة فهاد السياسة، غادي نبدلو التاريخ اللي فوق. النسخة اللي كاينة فهاد الصفحة هي اللي كتسري.</p>
 
-<h2>8. التواصل</h2>
+<h2>9. التواصل</h2>
 <p>إلا لقيت شي معلومة غالطة على شي محل، ولا عندك شي سؤال على الخصوصية، كتب لينا هنا: <a href="https://github.com/yacinezarrikh/dalil-alhirfi/issues" target="_blank" rel="noopener">github.com/yacinezarrikh/dalil-alhirfi/issues</a></p>
+<a class="back" href="./">← رجع للتطبيق</a>
+</section>
 
-<hr>
+<section id="doc-fr" lang="fr" dir="ltr" hidden>
+<p><b>Dalil Alhirfi</b> est un annuaire de commerces, de banques et de services au Maroc : il vous aide à trouver les commerces proches de vous et à voir leurs agences sur la carte. Cette page explique quelles données nous recevons et lesquelles nous ne recevons pas.</p>
 
-<div class="fr">
-<h2>Politique de confidentialité (français)</h2>
-<p><b>Dalil Alhirfi</b> est un annuaire de commerces, banques et services au Maroc. L'application ne crée aucun compte et ne demande aucune donnée personnelle : pas de nom, pas de numéro, pas d'e-mail. Aucune publicité, aucun traceur, aucun outil d'analyse.</p>
-<p><b>Localisation :</b> demandée uniquement quand vous appuyez sur « près de moi ». Elle sert sur votre téléphone à trier les agences par distance. Elle n'est jamais envoyée à nos serveurs ni conservée. Vous pouvez refuser ou retirer l'autorisation à tout moment.</p>
-<p><b>Fond de carte :</b> les tuiles sont chargées depuis Esri (ArcGIS World Street Map). Esri reçoit votre adresse IP et la zone consultée, ce qui est nécessaire à l'affichage. Données cartographiques : Esri, HERE, Garmin, OpenStreetMap.</p>
-<p><b>Données des commerces :</b> issues d'OpenStreetMap, d'Overture Maps et des annuaires publics des enseignes. Ce sont des informations sur des lieux, pas sur des personnes.</p>
-<p><b>Stockage local :</b> l'application met en cache ses fichiers sur votre appareil pour fonctionner hors ligne. Vous pouvez les effacer en supprimant les données de l'application.</p>
-<p><b>« Ajouter votre commerce » :</b> les informations que vous saisissez (nom, catégorie, ville, adresse, téléphone, position) restent sur votre téléphone. Elles ne sont envoyées à aucun serveur : c'est vous qui les transmettez depuis votre propre application WhatsApp ou e-mail. Nous n'utilisons ce que vous nous envoyez que pour vérifier le commerce et l'ajouter à l'annuaire, et vous pouvez demander sa suppression à tout moment.</p>
-<p><b>Enfants :</b> l'application ne s'adresse pas aux enfants de moins de 13 ans et ne collecte aucune donnée les concernant.</p>
-<p><b>Contact :</b> <a href="https://github.com/yacinezarrikh/dalil-alhirfi/issues" target="_blank" rel="noopener">github.com/yacinezarrikh/dalil-alhirfi/issues</a></p>
+<h2>1. Aucune donnée personnelle</h2>
+<div class="card">
+  <p>L'application n'a ni compte ni inscription : nous ne vous demandons ni nom, ni numéro de téléphone, ni adresse e-mail. Pas de publicité, pas de traceur, pas d'outil de mesure d'audience.</p>
 </div>
 
-<a class="back" href="./">← رجع للتطبيق</a>
+<h2>2. Localisation</h2>
+<p>Quand vous appuyez sur « Près de moi », l'application vous demande l'autorisation d'utiliser votre position. Elle sert uniquement sur votre téléphone, à classer les agences par distance et à calculer la plus proche.</p>
+<ul>
+  <li>Votre position <b>n'est jamais envoyée</b> à nos serveurs et nous ne la conservons pas.</li>
+  <li>Si vous refusez, l'application fonctionne normalement : seules les distances ne sont pas calculées.</li>
+  <li>Vous pouvez retirer l'autorisation à tout moment dans les réglages du téléphone.</li>
+</ul>
+
+<h2>3. Carte</h2>
+<p>La carte télécharge ses tuiles depuis le service <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (ArcGIS World Street Map). Lorsque vous déplacez la carte, la requête part chez Esri, qui voit votre adresse IP et la zone consultée : c'est nécessaire à l'affichage. Les données cartographiques proviennent d'Esri, HERE, Garmin et <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>
+
+<h2>4. Données des commerces</h2>
+<p>La liste des commerces et des agences vient d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, d'<a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> et des annuaires publics des enseignes. Ce sont des informations sur des lieux, pas sur des personnes : nom, adresse, coordonnées et, lorsque elle est publiée, le numéro de téléphone.</p>
+
+<h2>5. Stockage sur le téléphone</h2>
+<p>L'application garde ses fichiers (page, carte, liste) sur votre téléphone pour fonctionner hors ligne. Ce stockage reste sur votre appareil ; vous pouvez l'effacer en supprimant les données de l'application ou en la désinstallant.</p>
+
+<h2>6. « Ajouter mon commerce »</h2>
+<p>Les informations que vous saisissez (nom, catégorie, ville, adresse, téléphone et position sur la carte) sont enregistrées uniquement sur votre téléphone. Elles ne sont envoyées à aucun de nos serveurs.</p>
+<p>Pour nous les transmettre, c'est vous qui les envoyez depuis votre propre WhatsApp ou votre messagerie. Nous ne recevons que ce que vous nous envoyez, nous l'utilisons seulement pour vérifier le commerce et l'ajouter à l'annuaire, et vous pouvez demander sa suppression à tout moment via le lien ci-dessous.</p>
+
+<h2>7. Enfants</h2>
+<p>L'application ne s'adresse pas aux enfants de moins de 13 ans et ne collecte aucune donnée les concernant.</p>
+
+<h2>8. Modifications</h2>
+<p>Si cette politique change, la date ci-dessus change aussi. Seule la version publiée sur cette page fait foi.</p>
+
+<h2>9. Contact</h2>
+<p>Une information erronée sur un commerce, ou une question sur la confidentialité ? Écrivez-nous ici : <a href="https://github.com/yacinezarrikh/dalil-alhirfi/issues" target="_blank" rel="noopener">github.com/yacinezarrikh/dalil-alhirfi/issues</a></p>
+<a class="back" href="./">← Retour à l'application</a>
+</section>
+
 </main>
+<script>
+(function () {
+  var KEY = 'dalil_lang';
+  var lang = 'ar';
+  try { lang = localStorage.getItem(KEY) === 'fr' ? 'fr' : 'ar'; } catch (e) {}
+  function apply(l) {
+    lang = l === 'fr' ? 'fr' : 'ar';
+    try { localStorage.setItem(KEY, lang); } catch (e) {}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'fr' ? 'ltr' : 'rtl';
+    document.getElementById('doc-ar').hidden = lang !== 'ar';
+    document.getElementById('doc-fr').hidden = lang !== 'fr';
+    document.getElementById('ptitle').textContent = lang === 'fr' ? 'Confidentialité — Dalil Alhirfi' : 'سياسة الخصوصية — دليل الحرفي';
+    document.getElementById('pupd').textContent = lang === 'fr' ? 'Dernière mise à jour : 26 décembre 2026' : 'آخر تحديث: 26 دجنبر 2026';
+    document.title = lang === 'fr' ? 'Confidentialité — Dalil Alhirfi' : 'سياسة الخصوصية — دليل الحرفي';
+    var b = document.getElementById('plang');
+    b.textContent = lang === 'fr' ? 'ع' : 'FR';
+    b.setAttribute('aria-label', lang === 'fr' ? 'التبديل إلى العربية' : 'Passer au français');
+  }
+  document.getElementById('plang').addEventListener('click', function () { apply(lang === 'fr' ? 'ar' : 'fr'); });
+  apply(lang);
+})();
+</script>
 </body>
 </html>
