@@ -335,6 +335,34 @@ function titleOf(p) {
   return { t: p.name, s: '' };
 }
 
+
+/* ---------- أيقونة الفئة ---------- */
+const CAT_ICON = {
+  0: '<path d="M3 8h18l-1.7 9.2a2 2 0 0 1-2 1.8H6.7a2 2 0 0 1-2-1.8L3 8z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/>',
+  1: '<path d="M4 10h7v4H4z"/><path d="M11 6h9v4h-9z"/><path d="M11 14h9v4h-9z"/>',
+  2: '<path d="M14 4l6 6-2 2-6-6 2-2z"/><path d="M12 8l-8 8 2 2 8-8"/>',
+  3: '<path d="M3 7h18v4H3z"/><path d="M3 13h18v4H3z"/>',
+  4: '<path d="M4 5h11v5H4z"/><path d="M15 7h4v4h-4"/><path d="M12 12v3h-2v6h4v-6h-2"/>',
+  5: '<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>',
+  6: '<path d="M5 4v6a4 4 0 0 0 4 4h6v4"/><path d="M3 4h4"/><path d="M13 14h6"/>',
+  7: '<path d="M3 3h8v8H3z"/><path d="M13 3h8v8h-8z"/><path d="M3 13h8v8H3z"/><path d="M13 13h8v8h-8z"/>',
+  8: '<path d="M4 3h16v18H4z"/><path d="M12 3v18"/><path d="M4 12h16"/>',
+  9: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5z"/>',
+  10: '<path d="M15 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/><path d="M12 11l-8 8"/><path d="M7 16l2 2"/>',
+  11: '<path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><path d="M7 18a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z"/><path d="M17 18a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z"/>',
+  12: '<path d="M3 9l9-5 9 5"/><path d="M5 9v8"/><path d="M9.5 9v8"/><path d="M14.5 9v8"/><path d="M19 9v8"/><path d="M3 20h18"/>',
+  13: '<path d="M3 6h18v12H3z"/><path d="M3 6l9 7 9-7"/>',
+  14: '<path d="M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 4 5a2 2 0 0 1 2-2z"/>',
+  15: '<path d="M4 4h8v16H4z"/><path d="M12 9h3l3 3v6a2 2 0 0 1-4 0v-4h-2"/>',
+  16: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
+  17: '<path d="M3 8h18v11H3z"/><path d="M9 8V5h6v3"/><path d="M3 13h18"/>',
+  18: '<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+};
+function catIcon(cat) {
+  const d = CAT_ICON[cat] || CAT_ICON[17];
+  return `<span class="cat" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+}
+
 function itemHtml(p, idx) {
   const dist = p.d != null ? `<span class="d">${fmtDist(p.d)}</span>` : '';
   const near = nearCity(p);
@@ -345,6 +373,7 @@ function itemHtml(p, idx) {
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
   return `<div class="rcard" data-i="${p.i}">
     <span class="idx">${idx}</span>
+    ${catIcon(p.cat)}
     <div class="body">
       <b>${escapeHtml(titleOf(p).t)}</b>${titleOf(p).s ? `<span class="lat">${escapeHtml(titleOf(p).s)}</span>` : ''}
       <div class="meta">${dist}${addr}${catl}${hours}</div>
