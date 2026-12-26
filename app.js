@@ -203,6 +203,27 @@ function loadData() {
   });
 }
 
+/* الخريطة كتتحمّل غير ملي نحتاجوها، باش الصفحة الأولى ما تنطرش ليها */
+let leafletPromise = null;
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = src;
+    el.onload = () => resolve();
+    el.onerror = () => reject(new Error('script ' + src));
+    document.head.appendChild(el);
+  });
+}
+function ensureLeaflet() {
+  if (window.L && window.L.markerClusterGroup) return Promise.resolve();
+  if (!leafletPromise) {
+    leafletPromise = loadScriptOnce('vendor/leaflet/leaflet.js')
+      .then(() => loadScriptOnce('vendor/leaflet/markercluster.js'))
+      .catch((e) => { leafletPromise = null; throw e; });
+  }
+  return leafletPromise;
+}
+
 function loadingHTML(msg) {
   return `<div class="loading"><div class="spin"></div>${msg || 'كنحمّلو المعطيات…'} <b id="loadPct">0%</b><p class="lphint">أول مرة كتاخد شوية، من بعد كتخدم بلا إنترنت.</p></div>`;
 }
@@ -225,6 +246,7 @@ function askLocation(cb) {
     (pos) => {
       const o = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'موقعك' };
       state.origin = o;
+      state.originApprox = false;
       $('#toast').hidden = true;
       cb && cb(o);
     },
@@ -330,6 +352,7 @@ function renderHome() {
     if (idx === '') return;
     const c = state.data.cities[idx];
     state.origin = { lat: c[1], lng: c[2], label: c[0] };
+    state.originApprox = false;
     state.city = c[0];
     toast('كنقلبو حداك ف' + c[0]);
     if (state.view.kind === 'brand' || state.view.kind === 'cat' || state.view.kind === 'near') renderResults(state.view);
@@ -424,6 +447,7 @@ function renderResults(view) {
     askLocation((o) => {
       if (!o) {
         state.origin = { lat: CASABLANCA.lat, lng: CASABLANCA.lng, label: 'الدار البيضاء' };
+        state.originApprox = true;
         toast('كنحسبو المسافة من الدار البيضاء. اختار مدينتك من القائمة فوق.', 4200);
       }
       renderResults(state.view);
@@ -460,7 +484,7 @@ function renderResults(view) {
     renderResults(state.view);
   });
 
-  initMap();
+  ensureLeaflet().then(initMap).catch(() => {});
   drawList(list);
   drawMap(list);
   $('#fitAll').addEventListener('click', () => {
@@ -518,7 +542,7 @@ function catIcon(cat) {
 }
 
 function itemHtml(p, idx) {
-  const dist = p.d != null ? `<span class="d">${fmtDist(p.d)}</span>` : '';
+  const dist = p.d != null ? `<span class="d">${fmtDist(p.d)}${state.originApprox ? ' من الدار البيضاء' : ''}</span>` : '';
   const near = nearCity(p);
   const place = p.street ? escapeHtml(p.street) : (near ? 'قرب ' + escapeHtml(near) : escapeHtml(p.catName));
   const addr = place ? `<span>${place}</span>` : '';
@@ -734,6 +758,8 @@ function renderAdd() {
 
   const start = state.origin ? { lat: state.origin.lat, lng: state.origin.lng } : { lat: CASABLANCA.lat, lng: CASABLANCA.lng };
   const pick = { lat: start.lat, lng: start.lng };
+  ensureLeaflet().then(() => {
+  if (!document.getElementById('pickMap')) return;
   const m = L.map('pickMap', { center: [pick.lat, pick.lng], zoom: 13, zoomAnimation: false, fadeAnimation: false });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
@@ -743,6 +769,7 @@ function renderAdd() {
   const info = () => { $('#pickInfo').textContent = pick.lat.toFixed(5) + ' , ' + pick.lng.toFixed(5); };
   info();
   marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; info(); });
+  }).catch(() => {});
   m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; marker.setLatLng(e.latlng); info(); });
   setTimeout(() => { if (state.map === m) m.invalidateSize(); }, 80);
 
