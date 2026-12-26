@@ -195,6 +195,23 @@ function cityOptions() {
 }
 
 /* ---------- results ---------- */
+
+/* ---------- مرادفات البحث (دارجة و فرنسية) ---------- */
+const SYN_RAW = {
+  'quincaillerie': 2, 'droguerie': 2, 'قيساريه': 2, 'قيسارية': 2, 'دروغيري': 2, 'كيساريا': 2, 'حدايد': 2,
+  'bricolage': 1, 'bricoma': 1, 'مواد': 1, 'سيمون': 1, 'ciment': 1, 'بناء': 1, 'جير': 1,
+  'menuiserie': 3, 'menuisier': 3, 'نجار': 3, 'نجاره': 3, 'منويزي': 3, 'مينويزي': 3, 'bois': 3, 'خشب': 3,
+  'peinture': 4, 'peintre': 4, 'صباغ': 4, 'صباغه': 4, 'دهان': 4,
+  'electricite': 5, 'electricien': 5, 'الكترونيك': 5, 'كهرباء': 5, 'كهربائي': 5, 'الكتريسيتي': 5,
+  'plomberie': 6, 'plombier': 6, 'سباك': 6, 'سباكه': 6, 'بلومبي': 6, 'صحي': 6,
+  'carrelage': 7, 'carreleur': 7, 'زليج': 7, 'بلاط': 7, 'رخام': 7, 'marbre': 7,
+  'aluminium': 8, 'aluminuim': 8, 'الومينيوم': 8, 'المنيوم': 8, 'verre': 8, 'زاج': 8,
+  'soudure': 9, 'soudeur': 9, 'ferronnerie': 9, 'حداد': 9, 'لحام': 9, 'fer': 9, 'حديد': 9,
+  'serrurerie': 10, 'serrurier': 10, 'قفل': 10, 'مفاتيح': 10, 'مفتاح': 10,
+};
+const SYN = {};
+Object.keys(SYN_RAW).forEach((k) => { SYN[arNorm(k)] = SYN_RAW[k]; });
+
 function pickPlaces(view) {
   const all = state.places;
   if (view.kind === 'brand') return all.filter((p) => p.brand === view.id);
@@ -203,7 +220,12 @@ function pickPlaces(view) {
     const nq = arNorm(view.q);
     if (!nq) return [];
     const words = nq.split(' ').filter(Boolean);
-    return all.filter((p) => words.every((w) => p.q.indexOf(w) >= 0));
+    const text = all.filter((p) => words.every((w) => p.q.indexOf(w) >= 0));
+    const cats = new Set(words.map((w) => SYN[w]).filter((c) => c != null));
+    if (!cats.size) return text;
+    const seen = new Set(text.map((p) => p.i));
+    const extra = all.filter((p) => cats.has(p.cat) && !seen.has(p.i));
+    return text.concat(extra);
   }
   if (view.kind === 'near') {
     const o = state.origin || CASABLANCA;
