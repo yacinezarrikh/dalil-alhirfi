@@ -870,6 +870,7 @@ function route() {
     const h0 = location.hash.replace(/^#\/?/, '');
     if (!h0) return renderHome();          // الرئيسية كتبنى من stats، بلا ما تستنى الدليل
     const v = viewFromHash();
+    if (v && v.kind === 'add') return renderAdd();   // الفورم كيحتاج غير الفئات و المدن من stats
     if (shardUrl(v)) {
       $('#main').innerHTML = loadingHTML('كنحمّلو النتائج…');
       const want = v;
