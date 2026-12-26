@@ -255,3 +255,10 @@ select.city{
 [dir="ltr"] .mapwrap .maptag{inset-inline-end:auto;inset-inline-start:12px}
 /* العنوان الفرعي فالفرنسية أطول، كنخليوه يتقسم على جوج سطور */
 [dir="ltr"] .titles p{white-space:normal;line-height:1.35;max-height:2.7em}
+/* زر داخل التنبيه (تراجع) */
+#toast{display:flex;align-items:center;gap:12px}
+.toastbtn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:10px;
+  min-height:40px;padding:0 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;flex:0 0 auto}
+.loaderr{color:#8a4b00}
+.retrybtn{margin-inline-start:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);
+  background:#fff;color:var(--green);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}

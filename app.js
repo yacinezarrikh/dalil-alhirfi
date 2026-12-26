@@ -68,9 +68,17 @@ function hideToast() {
   if (t) t.hidden = true;
 }
 
-function toast(msg, ms) {
+function toast(msg, ms, action) {
   const t = $('#toast');
   t.textContent = (window.I18N ? I18N.T(msg) : msg);
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toastbtn';
+    b.textContent = window.I18N ? I18N.T(action.label) : action.label;
+    b.addEventListener('click', () => { hideToast(); action.run(); });
+    t.appendChild(b);
+  }
   t.hidden = false;
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { t.hidden = true; }, ms || 3200);
@@ -157,7 +165,15 @@ function streamAllShards() {
   };
   const workers = [];
   for (let k = 0; k < 6; k++) workers.push(worker());
-  state.shardsPromise = Promise.all(workers);
+  state.shardsPromise = Promise.all(workers).then(() => {
+    if (!state.loaded) {
+      state.loadError = true;
+      state.shardsPromise = null;
+      $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود المحاولة، ولا تأكد من الإنترنت.<br><button class="retrybtn" id="retryAll" type="button">عاود المحاولة</button></div>`;
+      const rb = document.getElementById('retryAll');
+      if (rb) rb.addEventListener('click', () => { state.loadError = false; route(); streamAllShards(); });
+    }
+  });
   return state.shardsPromise;
 }
 
@@ -337,7 +353,9 @@ function renderHome() {
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="شنو كتقلب عليه؟ بيم، بريد بنك…" aria-label="قلب">
       <span class="mag" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg></span>
     </div>
-    ${state.loaded ? '' : '<p class="loadhint" id="loadhint">كنحمّلو الدليل فالكواليس… البحث كيخدم من بعد شوية</p>'}
+    ${state.loaded ? '' : (state.loadError
+      ? '<p class="loadhint loaderr" id="loaderr">ما قدرناش نحمّلو الدليل. <button class="retrybtn" id="retryLoad" type="button">عاود المحاولة</button></p>'
+      : '<p class="loadhint" id="loadhint">كنحمّلو الدليل فالكواليس… البحث كيخدم من بعد شوية</p>')}
     <div class="quick">
       <button class="btn primary" id="nearBtn"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> قريب مني</button>
       <select class="city" id="citySel" aria-label="المدينة">${cityOptions()}</select>
@@ -351,6 +369,9 @@ function renderHome() {
     ${myShopsSection()}
     <p class="note">${window.I18N ? I18N.footNote(totalVerified) : 'المعطيات من OpenStreetMap و Overture Maps: ' + totalVerified + ' محل وفرع وخدمة فالمغرب.'}</p>
   `;
+
+  const rl = $('#retryLoad');
+  if (rl) rl.addEventListener('click', () => { state.loadError = false; renderHome(); if (startFullLoad) startFullLoad(); });
 
   const q = $('#q');
   q.addEventListener('keydown', (e) => {
@@ -702,9 +723,9 @@ function mailHref(s) {
   return 'mailto:' + SUBMIT_TO.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(shopText(s));
 }
 
-function markSent(i) {
+function markSent(i, val) {
   const all = myShops();
-  if (all[i]) { all[i].sent = true; setMyShops(all); }
+  if (all[i]) { all[i].sent = val !== false; setMyShops(all); }
 }
 
 function myShopsSection() {
@@ -722,9 +743,28 @@ function myShopsSection() {
 }
 
 function wireMyList() {
-  $$('[data-sent]').forEach((a) => a.addEventListener('click', () => { markSent(+a.dataset.sent); setTimeout(() => renderHome(), 400); }));
+  $$('[data-sent]').forEach((a) => a.addEventListener('click', () => {
+    const i = +a.dataset.sent;
+    markSent(i, true);
+    setTimeout(() => renderHome(), 400);
+    // الإيميل كيتفتح، و إلا ما تصيفطش الطلب كيقدر يرجع
+    toast('علّمنا الطلب كمتصل. إلا ما صيفطتيهش، دوس تراجع.', 7000, {
+      label: 'تراجع',
+      run: () => { markSent(i, false); mergeMyShops(); renderHome(); },
+    });
+  }));
   $$('[data-del]').forEach((b) => b.addEventListener('click', () => {
-    const all = myShops(); all.splice(+b.dataset.del, 1); setMyShops(all); mergeMyShops(); renderHome();
+    const i = +b.dataset.del;
+    const all = myShops();
+    const removed = all[i];
+    if (!removed) return;
+    all.splice(i, 1); setMyShops(all); mergeMyShops(); renderHome();
+    toast('تحيد المحل من اللائحة.', 7000, {
+      label: 'تراجع',
+      run: () => {
+        const back = myShops(); back.splice(i, 0, removed); setMyShops(back); mergeMyShops(); renderHome();
+      },
+    });
   }));
   $$('[data-copy]').forEach((b) => b.addEventListener('click', () => {
     const s = myShops()[+b.dataset.copy];
@@ -917,7 +957,11 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
     state.data = { cats: st.cats, brands: st.brands, cities: st.cities, sources: st.sources };
     route();
   } else {
-    $('#main').innerHTML = loadingHTML();
+    // حتى المعطيات الصغيرة ما وصلوش: حالة خطأ واضحة مع إعادة المحاولة، ماشي تحميل بلا نهاية
+    $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>تأكد من الإنترنت و عاود المحاولة.<br><button class="retrybtn" id="retryBoot" type="button">عاود المحاولة</button></div>`;
+    const rb = document.getElementById('retryBoot');
+    if (rb) rb.addEventListener('click', () => { location.reload(); });
+    return;
   }
   // 1.5) الخطوط كتتحمّل من بعد ما الشاشة الأولى تبان، باش ما تاخدش الباندويث قبلها
   const loadFonts = () => {
@@ -935,7 +979,9 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
       route();
     }).catch(() => {
       state.loadPromise = null;
-      if (state.view && state.view.kind === 'home') toast('ما قدرناش نحمّلو الدليل. عاود فتح التطبيق من بعد');
+      state.loadError = true;
+      if (state.view && state.view.kind === 'home') route();
+      else if (state.view && state.view.kind === 'query') route();
       else $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود فتح التطبيق، ولا تأكد من الإنترنت.</div>`;
       return null;
     });
