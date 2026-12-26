@@ -169,7 +169,7 @@ function streamAllShards() {
     if (!state.loaded) {
       state.loadError = true;
       state.shardsPromise = null;
-      $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود المحاولة، ولا تأكد من الإنترنت.<br><button class="retrybtn" id="retryAll" type="button">عاود المحاولة</button></div>`;
+      $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b><span class="lerrmsg">عاود المحاولة، ولا تأكد من الإنترنت.</span><div class="lerrbtns"><button class="retrybtn" id="retryAll" type="button">عاود المحاولة</button></div></div>`;
       const rb = document.getElementById('retryAll');
       if (rb) rb.addEventListener('click', () => { state.loadError = false; route(); streamAllShards(); });
     }
@@ -354,7 +354,7 @@ function renderHome() {
       <span class="mag" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg></span>
     </div>
     ${state.loaded ? '' : (state.loadError
-      ? '<p class="loadhint loaderr" id="loaderr">ما قدرناش نحمّلو الدليل. <button class="retrybtn" id="retryLoad" type="button">عاود المحاولة</button></p>'
+      ? '<div class="loaderr" id="loaderr"><span class="lerrmsg">ما قدرناش نحمّلو الدليل.</span><button class="retrybtn" id="retryLoad" type="button">عاود المحاولة</button></div>'
       : '<p class="loadhint" id="loadhint">كنحمّلو الدليل فالكواليس… البحث كيخدم من بعد شوية</p>')}
     <div class="quick">
       <button class="btn primary" id="nearBtn"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> قريب مني</button>
@@ -958,7 +958,7 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
     route();
   } else {
     // حتى المعطيات الصغيرة ما وصلوش: حالة خطأ واضحة مع إعادة المحاولة، ماشي تحميل بلا نهاية
-    $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>تأكد من الإنترنت و عاود المحاولة.<br><button class="retrybtn" id="retryBoot" type="button">عاود المحاولة</button></div>`;
+    $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b><span class="lerrmsg">تأكد من الإنترنت و عاود المحاولة.</span><div class="lerrbtns"><button class="retrybtn" id="retryBoot" type="button">عاود المحاولة</button></div></div>`;
     const rb = document.getElementById('retryBoot');
     if (rb) rb.addEventListener('click', () => { location.reload(); });
     return;

@@ -259,6 +259,10 @@ select.city{
 #toast{display:flex;align-items:center;gap:12px}
 .toastbtn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:10px;
   min-height:40px;padding:0 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;flex:0 0 auto}
-.loaderr{color:#8a4b00}
+.loaderr{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0 0 12px;padding:14px 16px;
+  background:#f6ecd9;border:1px solid #e6d6b4;border-radius:14px;color:#6b4f12;font-size:13px;line-height:1.6}
+.loaderr .lerrmsg{font-size:13px}
+.loaderr .retrybtn{margin-inline-start:0;background:#fffdf8;border-color:#d9c49a;color:#6b4f12}
+.lerrbtns{margin-top:14px;display:flex;justify-content:center}
 .retrybtn{margin-inline-start:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);
   background:#fff;color:var(--green);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
