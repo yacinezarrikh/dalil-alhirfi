@@ -128,6 +128,14 @@ function loadShard(view) {
 }
 
 /* البحث الكتابي كيحتاج الدليل كامل: كنحمّلو الشظايا بالتوازي و كنوريو النتائج أول ما توصل */
+function showNeedsConnection() {
+  state.loadError = true;
+  $('#main').innerHTML = `<div class="empty"><b>هاد القسم ما تحمّلش بعد</b><span class="lerrmsg">أول مرة كتحتاج الإنترنت باش يتحمّل هاد القسم. عاود المحاولة ملي تكون متصل.</span><div class="lerrbtns"><button class="retrybtn" id="retryAll" type="button">عاود المحاولة</button></div></div>`;
+  trDom($('#main'));
+  const rb = document.getElementById('retryAll');
+  if (rb) rb.addEventListener('click', () => { state.loadError = false; route(); });
+}
+
 function streamAllShards() {
   if (state.loaded) return Promise.resolve();
   if (state.shardsPromise) return state.shardsPromise;
@@ -175,10 +183,14 @@ function streamAllShards() {
   for (let i = 0; i < total; i++) order.push(i);
   order.sort((a, b) => (sizes[a] || 0) - (sizes[b] || 0));
   let next = 0;
+  let failed = 0;
   const worker = () => {
     if (next >= order.length) return Promise.resolve();
     const i = order[next++];
-    return fetch('data/c/' + i + '.json').then((r) => (r.ok ? r.json() : [])).catch(() => []).then(onOne).then(worker);
+    return fetch('data/c/' + i + '.json')
+      .then((r) => { if (!r.ok) { failed++; return []; } return r.json(); })
+      .catch(() => { failed++; return []; })
+      .then(onOne).then(worker);
   };
   const workers = [];
   for (let k = 0; k < 6; k++) workers.push(worker());
@@ -189,7 +201,13 @@ function streamAllShards() {
     return (startFullLoad ? startFullLoad() : Promise.resolve(null)).then(() => {
       if (state.loaded) return;
       state.loadError = true;
-      $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b><span class="lerrmsg">عاود المحاولة، ولا تأكد من الإنترنت.</span><div class="lerrbtns"><button class="retrybtn" id="retryAll" type="button">عاود المحاولة</button></div></div>`;
+      const offline = !navigator.onLine || failed === total;
+      const title = offline ? 'هاد القسم ما تحمّلش بعد' : 'ما قدرناش نحمّلو المعطيات';
+      const msg = offline
+        ? 'أول مرة كتحتاج الإنترنت باش يتحمّل هاد القسم. عاود المحاولة ملي تكون متصل.'
+        : 'عاود المحاولة، ولا تأكد من الإنترنت.';
+      $('#main').innerHTML = `<div class="empty"><b>${title}</b><span class="lerrmsg">${msg}</span><div class="lerrbtns"><button class="retrybtn" id="retryAll" type="button">عاود المحاولة</button></div></div>`;
+      trDom($('#main'));
       const rb = document.getElementById('retryAll');
       if (rb) rb.addEventListener('click', () => { state.loadError = false; route(); streamAllShards(); });
     });
@@ -987,7 +1005,10 @@ function route() {
       $('#main').innerHTML = loadingHTML('كنحمّلو النتائج…');
       const want = v;
       loadShard(v).then((rows) => {
-        if (!rows) { $('#main').innerHTML = loadingHTML('كنحمّلو الدليل…'); return; }
+        if (!rows) {
+          if (!navigator.onLine) { showNeedsConnection(); return; }
+          state.view = v; state.shardView = v; streamAllShards(); return;
+        }
         if (state.loaded) return;                     // الدليل الكامل وصل، الطريق العادي كيتكلف
         state.shardRows = rows;
         state.shardView = want;
@@ -1044,6 +1065,7 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
   } else {
     // حتى المعطيات الصغيرة ما وصلوش: حالة خطأ واضحة مع إعادة المحاولة، ماشي تحميل بلا نهاية
     $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b><span class="lerrmsg">تأكد من الإنترنت و عاود المحاولة.</span><div class="lerrbtns"><button class="retrybtn" id="retryBoot" type="button">عاود المحاولة</button></div></div>`;
+    trDom($('#main'));
     const rb = document.getElementById('retryBoot');
     if (rb) rb.addEventListener('click', () => { location.reload(); });
     return;
@@ -1058,6 +1080,18 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
   if (window.requestIdleCallback) requestIdleCallback(loadFonts, { timeout: 2000 }); else setTimeout(loadFonts, 1200);
   // 2) الدليل الكامل كينزل فالكواليس من بعد ما الشاشة تبان، بلا ما يزاحم شظايا الفئات
   bindLang();
+  // تحميل مسبقي هادي للشظايا: غير من بعد ما الشاشة الأولى تكون خاملة، وحدة بوحدة
+  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
+  // كنستناو 20 ثانية باش أول فتح ما يتحملش حتى بايت زايد
+  setTimeout(() => idle(() => {
+    const c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return;
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.ready.then((reg) => {
+      const target = navigator.serviceWorker.controller || reg.active;
+      if (target) target.postMessage({ type: 'precache-shards' });
+    }).catch(() => {});
+  }, { timeout: 6000 }), 20000);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => syncHdrH()).catch(() => {});
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

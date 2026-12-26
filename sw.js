@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v60';
+const VERSION = 'dalil-v65';
 const SHELL = [
   './',
   'index.html',
@@ -36,6 +36,29 @@ self.addEventListener('activate', (e) => {
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
+});
+
+
+// تحميل مسبق تدريجي للشظايا: كيطلب من الصفحة من بعد ما الشاشة الأولى تكون خاملة
+self.addEventListener('message', (e) => {
+  if (!e.data || e.data.type !== 'precache-shards') return;
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    const meta = await cache.match('data/stats.json');
+    if (!meta) return;
+    let n = 19;
+    try { const j = await meta.json(); n = (j.cats || []).length || 19; } catch (err) {}
+    for (let i = 0; i < n; i++) {
+      const url = 'data/c/' + i + '.json';
+      if (await cache.match(url)) continue;
+      try {
+        const res = await fetch(url);
+        if (res && res.ok) await cache.put(url, res.clone());
+        else return;                      // مشكل فالسيرفر: كنوقفو
+      } catch (err) { return; }           // بلا إنترنت: كنوقفو
+      await new Promise((r) => setTimeout(r, 400));   // بلا ما نحتلو الباندويث
+    }
+  })());
 });
 
 self.addEventListener('fetch', (e) => {

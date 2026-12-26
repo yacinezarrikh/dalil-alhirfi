@@ -63,6 +63,8 @@
     'تراجع': 'Annuler',
     'تحيد المحل من اللائحة.': 'Commerce retiré de la liste.',
     'ما قدرناش نحمّلو الدليل.': 'Impossible de charger l\'annuaire.',
+    'هاد القسم ما تحمّلش بعد': 'Cette rubrique n\'est pas encore chargée',
+    'أول مرة كتحتاج الإنترنت باش يتحمّل هاد القسم. عاود المحاولة ملي تكون متصل.': 'Elle a besoin d\'une connexion la première fois. Réessayez une fois connecté.',
     'عاود المحاولة': 'Réessayer',
     'ما قدرناش نحمّلو المعطيات': 'Impossible de charger les données',
     'عاود فتح التطبيق، ولا تأكد من الإنترنت.': 'Rouvrez l\'app ou vérifiez votre connexion.',
