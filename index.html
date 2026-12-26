@@ -47,32 +47,6 @@
   <main id="main"><div class="loading"><div class="spin"></div>كنحمّلو المعطيات… <b id="loadPct">0%</b><p class="lphint">أول مرة كتاخد شوية، من بعد كتخدم بلا إنترنت.</p></div></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>
-/* كنبداو تحميل المعطيات دغيا، موازي مع تحميل الخريطة، باش الشاشة الأولى ما تبقاش خاوية */
-window.__placesReq = (function () {
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', 'data/places.json', true);
-  xhr.timeout = 60000;
-  var promise = new Promise(function (resolve, reject) {
-    xhr.onload = function () {
-      if (xhr.status !== 200 && xhr.status !== 0) reject(new Error('http ' + xhr.status));
-      else resolve(xhr.responseText);
-    };
-    xhr.onerror = function () { reject(new Error('network')); };
-    xhr.ontimeout = function () { reject(new Error('timeout')); };
-  });
-  promise.catch(function () {});
-  /* النسبة كتبان من أول بايت، قبل ما يتقرا app.js */
-  xhr.onprogress = function (e) {
-    var el = document.getElementById('loadPct');
-    if (!el) return;
-    var total = (e.lengthComputable && e.total > 0) ? e.total : 560000;
-    el.textContent = Math.min(99, Math.round(e.loaded / total * 100)) + '%';
-  };
-  xhr.send();
-  return { xhr: xhr, promise: promise };
-})();
-</script>
 <script src="vendor/leaflet/leaflet.js" defer></script>
 <script src="vendor/leaflet/markercluster.js" defer></script>
 <script src="app.js" defer></script>

@@ -114,6 +114,15 @@ function loadData() {
   });
 }
 
+function loadingHTML(msg) {
+  return `<div class="loading"><div class="spin"></div>${msg || 'كنحمّلو المعطيات…'} <b id="loadPct">0%</b><p class="lphint">أول مرة كتاخد شوية، من بعد كتخدم بلا إنترنت.</p></div>`;
+}
+
+function loadStats() {
+  // ملف صغير (بضع كيلوبايت) فيه الفئات والماركات والمدن والعدادات، باش الشاشة الرئيسية تبان دغيا
+  return fetch('data/stats.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+}
+
 function setLoadPct(n) {
   const el = document.getElementById('loadPct');
   if (el) el.textContent = n + '%';
@@ -163,14 +172,20 @@ function renderHome() {
   $('#locate').hidden = false;
 
   const cats = state.data.cats;
+  // الأعداد كتجي من stats (محسوبة من الدليل الرسمي فقط)، و إلا من المعطيات إلا ما كانش stats
+  const stats = state.stats;
   const counts = {};
   const bcount = {};
-  // محلات المستخدم اللي مازال ما تصيفطاتش ما كتتحسبش فالدليل
-  const verified = state.places.filter((p) => !p.mine);
-  verified.forEach((p) => {
-    counts[p.cat] = (counts[p.cat] || 0) + 1;
-    if (p.brand) bcount[p.brand] = (bcount[p.brand] || 0) + 1;
-  });
+  if (stats) {
+    Object.keys(stats.counts || {}).forEach((k) => { counts[k] = stats.counts[k]; });
+    Object.keys(stats.bcount || {}).forEach((k) => { bcount[k] = stats.bcount[k]; });
+  } else {
+    state.places.filter((p) => !p.mine).forEach((p) => {
+      counts[p.cat] = (counts[p.cat] || 0) + 1;
+      if (p.brand) bcount[p.brand] = (bcount[p.brand] || 0) + 1;
+    });
+  }
+  const totalVerified = stats ? stats.n : state.places.filter((p) => !p.mine).length;
 
   const groups = brandGroups().map((g) => `
     <section class="sec">
@@ -195,6 +210,7 @@ function renderHome() {
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="شنو كتقلب عليه؟ بيم، بريد بنك…" aria-label="قلب">
       <span class="mag" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg></span>
     </div>
+    ${state.loaded ? '' : '<p class="loadhint" id="loadhint">كنحمّلو الدليل فالكواليس… البحث كيخدم من بعد شوية</p>'}
     <div class="quick">
       <button class="btn primary" id="nearBtn"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> قريب مني</button>
       <select class="city" id="citySel" aria-label="المدينة">${cityOptions()}</select>
@@ -206,7 +222,7 @@ function renderHome() {
       <div class="chips">${chips}</div>
     </section>
     ${myShopsSection()}
-    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ${verified.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. <a href="privacy.html">سياسة الخصوصية</a></p>
+    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ${totalVerified.toLocaleString('en')} محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. <a href="privacy.html">سياسة الخصوصية</a></p>
   `;
 
   const q = $('#q');
@@ -711,7 +727,12 @@ function shopText(s) {
 
 /* ---------- router ---------- */
 function route() {
-  if (!state.loaded) return;
+  if (!state.loaded) {
+    const h0 = location.hash.replace(/^#\/?/, '');
+    if (!h0) return renderHome();          // الرئيسية كتبنى من stats، بلا ما تستنى الدليل
+    $('#main').innerHTML = loadingHTML('كنحمّلو الدليل…');
+    return;
+  }
   const h = location.hash.replace(/^#\/?/, '');
   const parts = h.split('/');
   if (parts[0] === 'b' && parts[1]) return renderResults({ kind: 'brand', id: parts[1] });
@@ -731,12 +752,22 @@ function route() {
 window.addEventListener('hashchange', () => { if (state.map && location.hash.indexOf('/near') < 0) { /* keep */ } route(); });
 
 (async function boot() {
-  $('#main').innerHTML = `<div class="loading"><div class="spin"></div>كنحمّلو المعطيات… <b id="loadPct">0%</b><p class="lphint">أول مرة كتاخد شوية، من بعد كتخدم بلا إنترنت.</p></div>`;
+  // 1) stats الصغير أولاً: الرئيسية كتولي قابلة للاستعمال فثواني
+  const st = await loadStats();
+  if (st) {
+    state.stats = st;
+    state.data = { cats: st.cats, brands: st.brands, cities: st.cities, sources: st.sources };
+    route();
+  } else {
+    $('#main').innerHTML = loadingHTML();
+  }
+  // 2) الدليل الكامل كينزل فالكواليس، بالتقدم
   try {
     await loadData();
-  mergeMyShops();
+    mergeMyShops();
   } catch (e) {
-    $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود فتح التطبيق، ولا تأكد من الإنترنت.</div>`;
+    if (state.view && state.view.kind === 'home') { toast('ما قدرناش نحمّلو الدليل. عاود فتح التطبيق من بعد'); }
+    else $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود فتح التطبيق، ولا تأكد من الإنترنت.</div>`;
     return;
   }
   route();
