@@ -372,7 +372,6 @@ function itemHtml(p, idx) {
   const hours = p.hours ? `<span>${escapeHtml(p.hours)}</span>` : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
   return `<div class="rcard" data-i="${p.i}">
-    <span class="idx">${idx}</span>
     ${catIcon(p.cat)}
     <div class="body">
       <b>${escapeHtml(titleOf(p).t)}</b>${titleOf(p).s ? `<span class="lat">${escapeHtml(titleOf(p).s)}</span>` : ''}
