@@ -247,12 +247,13 @@ function askLocation(cb) {
       const o = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'موقعك' };
       state.origin = o;
       state.originApprox = false;
+      state.geoDenied = false;
       $('#toast').hidden = true;
       cb && cb(o);
     },
     (err) => {
       $('#toast').hidden = true;
-      toast('ما قدرناش نجيبو موقعك. اختار المدينة من القائمة.');
+      state.geoDenied = true;   // التنبيه كيبان فوسط الصفحة، ماشي فوق النتائج
       cb && cb(null);
     },
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
@@ -465,7 +466,7 @@ function renderResults(view) {
       <button class="btn" id="nearBtn2"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> قريب مني</button>
       <select class="city" id="citySel2">${cityOptions()}</select>
     </div>
-    ${state.originApprox ? '<p class="approxnote">المسافة محسوبة من الدار البيضاء. اختار مدينتك من القائمة فوق باش تكون المسافة من عندك.</p>' : ''}
+    ${state.originApprox ? `<p class="approxnote">${state.geoDenied ? 'ما قدرناش نجيبو موقعك. المسافة محسوبة من الدار البيضاء، و اختار مدينتك من القائمة فوق.' : 'المسافة محسوبة من الدار البيضاء. اختار مدينتك من القائمة فوق باش تكون المسافة من عندك.'}</p>` : ''}
     <div class="mapwrap"><div id="map"></div><button class="fitall" id="fitAll">كل المغرب</button><span class="maptag">${list.length} نتيجة</span></div>
     <div class="list" id="list"></div>
   `;
