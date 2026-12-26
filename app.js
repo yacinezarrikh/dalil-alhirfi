@@ -47,6 +47,12 @@ function haversine(a, b, c, d) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+function hideToast() {
+  const t = document.getElementById('toast');
+  clearTimeout(toast._t);
+  if (t) t.hidden = true;
+}
+
 function toast(msg, ms) {
   const t = $('#toast');
   t.textContent = msg;
@@ -56,6 +62,100 @@ function toast(msg, ms) {
 }
 
 /* ---------- data ---------- */
+function mapRows(rows) {
+  const brands = state.data.brands;
+  const cats = state.data.cats;
+  return rows.map((r, i) => {
+    const b = r[4] ? brands[r[4] - 1] : null;
+    const cat = cats[r[3]];
+    const p = {
+      i,
+      name: r[0], lat: r[1], lng: r[2], cat: r[3], catName: cat ? cat.ar : '',
+      brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '', brandAl: b && b[5] ? b[5] : '',
+      street: r[5] || '', phone: r[6] || '', hours: r[7] || '', latin: r[8] || '', exact: r[9] === undefined ? 1 : r[9],
+    };
+    p.q = arNorm([p.name, p.brandAr, p.brandLat, p.brandAl, p.catName].join(' '));
+    return p;
+  });
+}
+
+/* شظايا صغيرة حسب الفئة/الماركة: باش النتائج تبان بلا ما نستناو الدليل كامل */
+const shardCache = {};
+function shardUrl(view) {
+  if (!view) return null;
+  if (view.kind === 'cat') return 'data/c/' + view.id + '.json';
+  if (view.kind === 'brand') return 'data/b/' + encodeURIComponent(view.id) + '.json';
+  return null;
+}
+function loadShard(view) {
+  const url = shardUrl(view);
+  if (!url) return Promise.resolve(null);
+  if (!shardCache[url]) {
+    shardCache[url] = fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rows) => (rows ? mapRows(rows) : null))
+      .catch(() => null);
+  }
+  return shardCache[url];
+}
+
+/* البحث الكتابي كيحتاج الدليل كامل: كنحمّلو الشظايا بالتوازي و كنوريو النتائج أول ما توصل */
+function streamAllShards() {
+  if (state.loaded) return Promise.resolve();
+  if (state.shardsPromise) return state.shardsPromise;
+  if (state.loadXhr) { try { state.loadXhr.abort(); } catch (e) {} state.loadPromise = null; }
+  const acc = [];
+  const total = state.data.cats.length;
+  let done = 0;
+  let lastRender = 0;
+  const onOne = (rows) => {
+    done++;
+    for (let i = 0; i < rows.length; i++) acc.push(rows[i]);
+    setLoadPct(Math.min(99, Math.round((done / total) * 100)));
+    if (state.loaded) return;
+    state.shardRows = mapRows(acc);
+    const now = Date.now();
+    const sv = state.shardView;
+    if (sv && sv.kind === 'query' && now - lastRender > 400) {
+      const hits = pickPlaces(sv);
+      if (hits.length) { lastRender = now; renderResults(sv); }
+    }
+    if (done === total) {
+      state.places = mapRows(acc);
+      mergeMyShops();
+      state.loaded = true;
+      state.shardRows = null;
+      state.shardView = null;
+      route();
+    }
+  };
+  // كنبداو بالشظايا الصغيرة: النتائج كتظهر أسرع، و الكبيرة كتكمل من بعد
+  const sizes = (state.stats && state.stats.catSize) || [];
+  const order = [];
+  for (let i = 0; i < total; i++) order.push(i);
+  order.sort((a, b) => (sizes[a] || 0) - (sizes[b] || 0));
+  let next = 0;
+  const worker = () => {
+    if (next >= order.length) return Promise.resolve();
+    const i = order[next++];
+    return fetch('data/c/' + i + '.json').then((r) => (r.ok ? r.json() : [])).catch(() => []).then(onOne).then(worker);
+  };
+  const workers = [];
+  for (let k = 0; k < 6; k++) workers.push(worker());
+  state.shardsPromise = Promise.all(workers);
+  return state.shardsPromise;
+}
+
+function viewFromHash() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  if (parts[0] === 'b' && parts[1]) return { kind: 'brand', id: parts[1] };
+  if (parts[0] === 'c' && parts[1] !== undefined && parts[1] !== '') return { kind: 'cat', id: +parts[1] };
+  if (parts[0] === 'q' && parts[1]) return { kind: 'query', q: decodeURIComponent(parts[1]) };
+  if (parts[0] === 'add') return { kind: 'add' };
+  if (parts[0] === 'near') return { kind: 'near' };
+  return null;
+}
+
 function loadData() {
   const EXPECTED = 560000; // ~حجم data/places.json مضغوط (gzip)
   let lastEvt = Date.now();
@@ -82,6 +182,7 @@ function loadData() {
     });
     xhr.send();
   }
+  state.loadXhr = xhr;
   xhr.onprogress = (e) => {
     lastEvt = Date.now();
     const total = e.lengthComputable && e.total > 0 ? e.total : EXPECTED;
@@ -96,21 +197,9 @@ function loadData() {
     throw err;
   }).then((data) => {
   state.data = data;
-  const brands = data.brands;
-  const cats = data.cats;
-  state.places = data.places.map((r, i) => {
-    const b = r[4] ? brands[r[4] - 1] : null;
-    const cat = cats[r[3]];
-    const p = {
-      i,
-      name: r[0], lat: r[1], lng: r[2], cat: r[3], catName: cat ? cat.ar : '',
-      brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '', brandAl: b && b[5] ? b[5] : '',
-      street: r[5] || '', phone: r[6] || '', hours: r[7] || '', latin: r[8] || '', exact: r[9] === undefined ? 1 : r[9],
-    };
-    p.q = arNorm([p.name, p.brandAr, p.brandLat, p.brandAl, p.catName].join(' '));
-    return p;
-  });
+  state.places = mapRows(data.places);
   state.loaded = true;
+  state.shardRows = null;
   });
 }
 
@@ -273,6 +362,11 @@ const SYN = {};
 Object.keys(SYN_RAW).forEach((k) => { SYN[arNorm(k)] = SYN_RAW[k]; });
 
 function pickPlaces(view) {
+  // إلا كان الدليل مازال كينزل و عندنا شظية الفئة/الماركة، كنخدمو بيها
+  if (!state.loaded && state.shardRows && state.shardView && state.shardView.kind === view.kind &&
+      (view.kind === 'query' ? state.shardView.q === view.q : state.shardView.id === view.id)) {
+    return state.shardRows.slice();
+  }
   const all = state.places;
   if (view.kind === 'brand') return all.filter((p) => p.brand === view.id);
   if (view.kind === 'cat') return all.filter((p) => p.cat === view.id);
@@ -484,7 +578,7 @@ function initMap() {
     attribution: '&copy; <a href="https://www.esri.com">Esri</a>, HERE, Garmin, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(state.map);
   state.layer = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 46, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16 }).addTo(state.map);
-  setTimeout(() => state.map.invalidateSize(), 60);
+  setTimeout(() => { if (state.map) state.map.invalidateSize(); }, 60);
 }
 
 function drawMap(list) {
@@ -650,7 +744,7 @@ function renderAdd() {
   info();
   marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; info(); });
   m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; marker.setLatLng(e.latlng); info(); });
-  setTimeout(() => m.invalidateSize(), 80);
+  setTimeout(() => { if (state.map === m) m.invalidateSize(); }, 80);
 
   $('#fUseLoc').addEventListener('click', () => {
     askLocation((o) => {
@@ -730,7 +824,22 @@ function route() {
   if (!state.loaded) {
     const h0 = location.hash.replace(/^#\/?/, '');
     if (!h0) return renderHome();          // الرئيسية كتبنى من stats، بلا ما تستنى الدليل
+    const v = viewFromHash();
+    if (shardUrl(v)) {
+      $('#main').innerHTML = loadingHTML('كنحمّلو النتائج…');
+      const want = v;
+      loadShard(v).then((rows) => {
+        if (!rows) { $('#main').innerHTML = loadingHTML('كنحمّلو الدليل…'); return; }
+        if (state.loaded) return;                     // الدليل الكامل وصل، الطريق العادي كيتكلف
+        state.shardRows = rows;
+        state.shardView = want;
+        renderResults(want);
+      });
+      return;
+    }
     $('#main').innerHTML = loadingHTML('كنحمّلو الدليل…');
+    if (v && (v.kind === 'query' || v.kind === 'near')) { state.view = v; state.shardView = v; streamAllShards(); }
+    else if (startFullLoad) startFullLoad();
     return;
   }
   const h = location.hash.replace(/^#\/?/, '');
@@ -749,7 +858,8 @@ function route() {
 }
 
 /* ---------- boot ---------- */
-window.addEventListener('hashchange', () => { if (state.map && location.hash.indexOf('/near') < 0) { /* keep */ } route(); });
+let startFullLoad = null;
+window.addEventListener('hashchange', () => { hideToast(); if (state.map && location.hash.indexOf('/near') < 0) { /* keep */ } route(); });
 
 (async function boot() {
   // 1) stats الصغير أولاً: الرئيسية كتولي قابلة للاستعمال فثواني
@@ -769,16 +879,21 @@ window.addEventListener('hashchange', () => { if (state.map && location.hash.ind
     document.head.appendChild(l);
   };
   if (window.requestIdleCallback) requestIdleCallback(loadFonts, { timeout: 2000 }); else setTimeout(loadFonts, 1200);
-  // 2) الدليل الكامل كينزل فالكواليس، بالتقدم
-  try {
-    await loadData();
-    mergeMyShops();
-  } catch (e) {
-    if (state.view && state.view.kind === 'home') { toast('ما قدرناش نحمّلو الدليل. عاود فتح التطبيق من بعد'); }
-    else $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود فتح التطبيق، ولا تأكد من الإنترنت.</div>`;
-    return;
-  }
-  route();
+  // 2) الدليل الكامل كينزل فالكواليس من بعد ما الشاشة تبان، بلا ما يزاحم شظايا الفئات
+  startFullLoad = () => {
+    if (state.loadPromise) return state.loadPromise;
+    state.loadPromise = loadData().then(() => {
+      mergeMyShops();
+      route();
+    }).catch(() => {
+      state.loadPromise = null;
+      if (state.view && state.view.kind === 'home') toast('ما قدرناش نحمّلو الدليل. عاود فتح التطبيق من بعد');
+      else $('#main').innerHTML = `<div class="empty"><b>ما قدرناش نحمّلو المعطيات</b>عاود فتح التطبيق، ولا تأكد من الإنترنت.</div>`;
+      return null;
+    });
+    return state.loadPromise;
+  };
+  setTimeout(() => { startFullLoad(); }, 4000);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
