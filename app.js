@@ -484,9 +484,8 @@ function renderResults(view) {
     renderResults(state.view);
   });
 
-  ensureLeaflet().then(initMap).catch(() => {});
   drawList(list);
-  drawMap(list);
+  ensureLeaflet().then(() => { initMap(); drawMap(list); }).catch(() => {});
   $('#fitAll').addEventListener('click', () => {
     if (state.allBounds && state.allBounds.length > 1) state.map.fitBounds(state.allBounds, { padding: [30, 30], maxZoom: 14 });
   });
@@ -769,7 +768,6 @@ function renderAdd() {
   const info = () => { $('#pickInfo').textContent = pick.lat.toFixed(5) + ' , ' + pick.lng.toFixed(5); };
   info();
   marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; info(); });
-  }).catch(() => {});
   m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; marker.setLatLng(e.latlng); info(); });
   setTimeout(() => { if (state.map === m) m.invalidateSize(); }, 80);
 
@@ -781,6 +779,7 @@ function renderAdd() {
       toast('تحط الدبوس على موقعك. حرّكو حتى يوقف على باب المحل.');
     });
   });
+  }).catch(() => {});
 
   $('#fSend').addEventListener('click', () => {
     const name = $('#fName').value.trim();
