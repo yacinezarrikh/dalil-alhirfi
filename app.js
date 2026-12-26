@@ -56,9 +56,45 @@ function toast(msg, ms) {
 }
 
 /* ---------- data ---------- */
-async function loadData() {
-  const res = await fetch('data/places.json', { cache: 'force-cache' });
-  const data = await res.json();
+function loadData() {
+  const EXPECTED = 560000; // ~حجم data/places.json مضغوط (gzip)
+  let lastEvt = Date.now();
+  const tick = setInterval(() => {
+    if (Date.now() - lastEvt < 1200) return;
+    const el = document.getElementById('loadPct');
+    const cur = el ? (parseInt(el.textContent, 10) || 0) : 0;
+    if (cur < 90) setLoadPct(cur + 1);
+  }, 500);
+  // الطلب كيبدا من index.html قبل ما يتقرا leaflet، باش المعطيات تنزل موازية مع السكريبتات.
+  const pre = window.__placesReq;
+  let xhr = pre && pre.xhr;
+  let promise;
+  if (xhr) {
+    promise = pre.promise;
+  } else {
+    xhr = new XMLHttpRequest();
+    xhr.open('GET', 'data/places.json', true);
+    xhr.timeout = 60000;
+    promise = new Promise((resolve, reject) => {
+      xhr.onload = () => { if (xhr.status !== 200 && xhr.status !== 0) reject(new Error('http ' + xhr.status)); else resolve(xhr.responseText); };
+      xhr.onerror = () => reject(new Error('network'));
+      xhr.ontimeout = () => reject(new Error('timeout'));
+    });
+    xhr.send();
+  }
+  xhr.onprogress = (e) => {
+    lastEvt = Date.now();
+    const total = e.lengthComputable && e.total > 0 ? e.total : EXPECTED;
+    setLoadPct(Math.min(99, Math.round((e.loaded / total) * 100)));
+  };
+  return promise.then((txt) => {
+    clearInterval(tick);
+    setLoadPct(100);
+    return JSON.parse(txt);
+  }, (err) => {
+    clearInterval(tick);
+    throw err;
+  }).then((data) => {
   state.data = data;
   const brands = data.brands;
   const cats = data.cats;
@@ -75,6 +111,12 @@ async function loadData() {
     return p;
   });
   state.loaded = true;
+  });
+}
+
+function setLoadPct(n) {
+  const el = document.getElementById('loadPct');
+  if (el) el.textContent = n + '%';
 }
 
 /* ---------- geo ---------- */
@@ -556,12 +598,12 @@ function renderAdd() {
     <section class="sec">
       <h2>المعلومات ديال المحل</h2>
       <div class="form">
-        <label>سمية المحل <i>*</i><input id="fName" type="text" autocomplete="organization" placeholder="مثال: قيسارية النور للأدوات"></label>
+        <label>سمية المحل <i>*</i><input id="fName" type="text" autocomplete="organization" maxlength="60" placeholder="مثال: قيسارية النور للأدوات"></label>
         <label>الفئة <i>*</i><select id="fCat">${catOpts}</select></label>
         <label>المدينة<select id="fCity">${cityOpts}</select></label>
-        <label>العنوان / الزنقة<input id="fStreet" type="text" placeholder="الحي، الزنقة، رقم"></label>
-        <label>التيليفون<input id="fPhone" type="tel" inputmode="tel" placeholder="06XXXXXXXX"></label>
-        <label>ملاحظة (اختياري)<input id="fNote" type="text" placeholder="أوقات العمل، خدمات…"></label>
+        <label>العنوان / الزنقة<input id="fStreet" type="text" maxlength="100" placeholder="الحي، الزنقة، رقم"></label>
+        <label>التيليفون<input id="fPhone" type="tel" inputmode="tel" maxlength="20" placeholder="06XXXXXXXX"></label>
+        <label>ملاحظة (اختياري)<input id="fNote" type="text" maxlength="100" placeholder="أوقات العمل، خدمات…"></label>
       </div>
     </section>
     <section class="sec">
@@ -604,12 +646,15 @@ function renderAdd() {
   $('#fSend').addEventListener('click', () => {
     const name = $('#fName').value.trim();
     if (name.length < 2) { toast('كتب سمية المحل'); $('#fName').focus(); return; }
+    if (name.length > 60) { toast('سمية المحل طويلة بزاف (60 حرف هو الحد)'); $('#fName').focus(); return; }
+    const phone = $('#fPhone').value.trim();
+    if (phone && !/^[0-9+()\s-]{8,20}$/.test(phone)) { toast('رقم التيليفون ماشي صحيح. مثال: 0661234567'); $('#fPhone').focus(); return; }
     const shop = {
       name: name,
       cat: +$('#fCat').value,
       city: state.data.cities[+$('#fCity').value][0],
       street: $('#fStreet').value.trim(),
-      phone: $('#fPhone').value.trim(),
+      phone: phone,
       note: $('#fNote').value.trim(),
       lat: +pick.lat.toFixed(6),
       lng: +pick.lng.toFixed(6),
@@ -684,7 +729,7 @@ function route() {
 window.addEventListener('hashchange', () => { if (state.map && location.hash.indexOf('/near') < 0) { /* keep */ } route(); });
 
 (async function boot() {
-  $('#main').innerHTML = `<div class="loading"><div class="spin"></div>كنحمّلو الخريطة…</div>`;
+  $('#main').innerHTML = `<div class="loading"><div class="spin"></div>كنحمّلو المعطيات… <b id="loadPct">0%</b><p class="lphint">أول مرة كتاخد شوية، من بعد كتخدم بلا إنترنت.</p></div>`;
   try {
     await loadData();
   mergeMyShops();
