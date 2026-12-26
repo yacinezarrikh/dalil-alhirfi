@@ -761,6 +761,14 @@ window.addEventListener('hashchange', () => { if (state.map && location.hash.ind
   } else {
     $('#main').innerHTML = loadingHTML();
   }
+  // 1.5) الخطوط كتتحمّل من بعد ما الشاشة الأولى تبان، باش ما تاخدش الباندويث قبلها
+  const loadFonts = () => {
+    if (document.getElementById('fontscss')) return;
+    const l = document.createElement('link');
+    l.id = 'fontscss'; l.rel = 'stylesheet'; l.href = 'fonts.css';
+    document.head.appendChild(l);
+  };
+  if (window.requestIdleCallback) requestIdleCallback(loadFonts, { timeout: 2000 }); else setTimeout(loadFonts, 1200);
   // 2) الدليل الكامل كينزل فالكواليس، بالتقدم
   try {
     await loadData();
