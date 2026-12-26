@@ -165,7 +165,9 @@ function renderHome() {
   const cats = state.data.cats;
   const counts = {};
   const bcount = {};
-  state.places.forEach((p) => {
+  // محلات المستخدم اللي مازال ما تصيفطاتش ما كتتحسبش فالدليل
+  const verified = state.places.filter((p) => !p.mine);
+  verified.forEach((p) => {
     counts[p.cat] = (counts[p.cat] || 0) + 1;
     if (p.brand) bcount[p.brand] = (bcount[p.brand] || 0) + 1;
   });
@@ -204,7 +206,7 @@ function renderHome() {
       <div class="chips">${chips}</div>
     </section>
     ${myShopsSection()}
-    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ${state.places.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. <a href="privacy.html">سياسة الخصوصية</a></p>
+    <p class="note">المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ${verified.length.toLocaleString('en')} محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. <a href="privacy.html">سياسة الخصوصية</a></p>
   `;
 
   const q = $('#q');
