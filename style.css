@@ -3,7 +3,7 @@
   --paper:#f6f3ea;
   --card:#fffdf8;
   --ink:#14211c;
-  --muted:#6b7a72;
+  --muted:#5f6d65;
   --green:#0e5a46;
   --green-2:#0a4235;
   --green-soft:#e4efe9;
@@ -105,7 +105,7 @@ select.city{
 .chip b{font-weight:500;color:var(--muted);font-size:12px}
 .chip:active{background:var(--green-soft)}
 .note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:6px}
-.note a{color:var(--green);text-decoration:underline}
+.note a{color:var(--green);text-decoration:underline;display:inline-block;min-height:44px;line-height:44px;padding:0 2px}
 
 /* results */
 .toolbar{
