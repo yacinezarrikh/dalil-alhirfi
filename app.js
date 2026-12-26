@@ -141,7 +141,11 @@ function streamAllShards() {
     const sv = state.shardView;
     if (sv && sv.kind === 'query' && now - lastRender > 400) {
       const hits = pickPlaces(sv);
-      if (hits.length) { lastRender = now; renderResults(sv); }
+      if (hits.length) {
+        lastRender = now;
+        if ($('#list') && state.map) updateResultsInPlace();   // الشاشة مبنية: نبدلو غير اللائحة و الماركيرات
+        else renderResults(sv);
+      }
     }
     if (done === total) {
       state.places = mapRows(acc);
@@ -469,8 +473,10 @@ function titleFor(view) {
 }
 
 function renderResults(view) {
+  const fresh = !state.view || state.view.kind !== view.kind || state.view.q !== view.q || state.view.id !== view.id;
   state.view = view;
   state.shown = 40;
+  if (fresh) state.userInteracted = false;
   const { t, s } = titleFor(view);
   document.title = t + ' — دليل الحرفي';
   $('#title').textContent = t;
@@ -600,6 +606,17 @@ function itemHtml(p, idx) {
   </div>`;
 }
 
+function updateResultsInPlace() {
+  if (!state.view || state.userInteracted) return;
+  const listEl = $('#list');
+  if (!listEl || !state.map) return;                 // مازال ما تبناش الشاشة
+  const list = sortPlaces(pickPlaces(state.view));
+  const tag = document.querySelector('.maptag');
+  if (tag) tag.textContent = list.length + (window.I18N && I18N.lang === 'fr' ? ' résultats' : ' نتيجة');
+  drawList(list);
+  drawMap(list);
+}
+
 function drawList(list) {
   const el = $('#list');
   if (!list.length) {
@@ -619,6 +636,20 @@ function drawList(list) {
       focusPlace(p);
     });
   });
+  // الكارت كامل كيتدوس: كيوري المحل فالخريطة (بحال زر الخريطة)
+  $$('.rcard', el).forEach((card) => {
+    const p = list.find((x) => x.i === +card.dataset.i);
+    if (!p) return;
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    const open = (e) => {
+      if (e && e.target && e.target.closest && e.target.closest('a,button')) return;
+      state.userInteracted = true;
+      focusPlace(p);
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusPlace(p); } });
+  });
 }
 
 /* ---------- map ---------- */
@@ -634,6 +665,7 @@ function initMap() {
     markerZoomAnimation: false,
   });
   state.map.zoomControl.setPosition('topleft');
+  state.map.on('dragstart zoomstart', () => { state.userInteracted = true; });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.esri.com">Esri</a>, HERE, Garmin, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',

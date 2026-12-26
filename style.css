@@ -114,6 +114,8 @@ select.city{
 }
 .toolbar .grow{flex:1}
 #map{height:44vh;min-height:260px;width:100%;background:#e9e5d9;z-index:1}
+/* فالتيليفون الخريطة كتاخد بلاصة النتائج، كنقصوها باش الكارت الأول يبان */
+@media (max-width:620px){#map{height:26vh;min-height:150px}}
 .mapwrap{position:relative}
 .mapwrap .fitall{
   position:absolute;inset-inline-start:12px;top:12px;z-index:400;background:rgba(255,253,248,.95);
@@ -266,3 +268,6 @@ select.city{
 .lerrbtns{margin-top:14px;display:flex;justify-content:center}
 .retrybtn{margin-inline-start:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);
   background:#fff;color:var(--green);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+
+.rcard{cursor:pointer}
+.rcard:focus-visible{outline:2px solid var(--green);outline-offset:2px}
