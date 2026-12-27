@@ -7,8 +7,10 @@ URL='https://yacinezarrikh.github.io/dalil-alhirfi'
 TOKEN=$(cat /workspace/.secrets/gh-token)
 REPO="https://x-access-token:${TOKEN}@github.com/yacinezarrikh/dalil-alhirfi.git"
 
-if git diff --quiet HEAD -- . ':(exclude)sw.js' && [ -z "$(git ls-files -o --exclude-standard | grep -v '^sw.js$' || true)" ]; then
-  echo "ما كاين حتى تغيير فوق sw.js — ما تنشر والو."; exit 0
+# sw.js بوحدو ما كافي: خاص يكون تبدّل شي حاجة أخرى، ولا sw.js تبدل فيها كثر من رقم النسخة
+SWBODY=$(git diff HEAD -- sw.js | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -v "VERSION = 'dalil-v" || true)
+if git diff --quiet HEAD -- . ':(exclude)sw.js' && [ -z "$(git ls-files -o --exclude-standard | grep -v '^sw.js$' || true)" ] && [ -z "$SWBODY" ]; then
+  echo "ما كاين حتى تغيير حقيقي (غير رقم النسخة) — ما تنشر والو."; exit 0
 fi
 OLD=$(grep -oE "dalil-v[0-9]+" sw.js | head -1 | grep -oE '[0-9]+')
 NEW=$((OLD + 1))

@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v71';
+const VERSION = 'dalil-v72';
 const SHELL = [
   './',
   'index.html',
@@ -57,6 +57,20 @@ self.addEventListener('message', (e) => {
         else return;                      // مشكل فالسيرفر: كنوقفو
       } catch (err) { return; }           // بلا إنترنت: كنوقفو
       await new Promise((r) => setTimeout(r, 400));   // بلا ما نحتلو الباندويث
+    }
+    // من بعد الفئات: شظايا الماركات (385 كيلو فالمجموع) باش صفحة الماركة تخدم بلا إنترنت
+    let brands = [];
+    try { const j = await meta.json(); brands = (j.brands || []).map((b) => b[0]).filter(Boolean); } catch (err) {}
+    for (const name of brands) {
+      const url = 'data/b/' + encodeURIComponent(name) + '.json';
+      if (await cache.match(url)) continue;
+      try {
+        const res = await fetch(url);
+        if (res && res.ok) await cache.put(url, res.clone());
+        else if (res && res.status === 404) continue;   // ماركة صغيرة بلا شظية
+        else return;
+      } catch (err) { return; }
+      await new Promise((r) => setTimeout(r, 400));
     }
   })());
 });
