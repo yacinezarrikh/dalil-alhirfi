@@ -163,9 +163,10 @@ const CLAIM = Object.create(null);
 /* رقم الواتساب اللي كتوصل عليه طلبات أصحاب المحلات (الرسالة خاصها تولي من تيليفون المحل نفسه = دليل الملكية) */
 const CLAIM_WA = '212660663709';
 let layerReady = false;
+const LAYER_DAY = new Date().toISOString().slice(0, 10);   /* كيتبدل كل نهار: باش الطلبات الجديدة تبان دغيا بلا كاش */
 const layerPromise = Promise.all([
-  fetch('data/phones.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-  fetch('data/claims.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  fetch('data/phones.json?d=' + LAYER_DAY).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  fetch('data/claims.json?d=' + LAYER_DAY).then((r) => (r.ok ? r.json() : null)).catch(() => null),
 ]).then((res) => {
   const ph = res[0], cl = res[1];
   if (ph && ph.p) for (const k in ph.p) PH[k] = String(ph.p[k]).split('|')[0];
