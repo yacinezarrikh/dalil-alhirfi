@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v79';
+const VERSION = 'dalil-v80';
 const SHELL = [
   './',
   'index.html',
@@ -65,6 +65,21 @@ self.addEventListener('message', (e) => {
         else return;                      // مشكل فالسيرفر: كنوقفو
       } catch (err) { return; }           // بلا إنترنت: كنوقفو
       await new Promise((r) => setTimeout(r, 400));   // بلا ما نحتلو الباندويث
+    }
+    // أجزاء الفئات الكبيرة (data/c/16-0.json ...) حتى هي خاصها تكون فال كاش
+    const cc = j.chunkCount || {};
+    for (const c of Object.keys(cc)) {
+      for (let k = 0; k < cc[c]; k++) {
+        const url = 'data/c/' + c + '-' + k + '.json';
+        if (await cache.match(url)) continue;
+        try {
+          const res = await fetch(url);
+          if (res && res.ok) await cache.put(url, res.clone());
+          else if (res && res.status === 404) continue;
+          else return;
+        } catch (err) { return; }
+        await new Promise((r) => setTimeout(r, 400));
+      }
     }
     // من بعد الفئات: شظايا الماركات (385 كيلو فالمجموع) باش صفحة الماركة تخدم بلا إنترنت
     const brands = (j.brands || []).map((b) => b[0]).filter(Boolean);
