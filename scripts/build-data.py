@@ -51,12 +51,43 @@ def dedupe(places, thresh=40.0):
                 drop.add(j)
     return [p for k, p in enumerate(places) if k not in drop], len(drop)
 
+def merge_empty_dupes(places, thresh=60.0):
+    """نفس الاسم+الزنقة+الفئة و 60 متر: إلا واحد منهم بلا تيليفون و بلا ساعات، كنحيدوه.
+    ما كنحيدو حتى شي معلومة: اللي كيتحيد ما عندو ما يزيد على الآخر."""
+    groups = collections.defaultdict(list)
+    for i, r in enumerate(places):
+        if r[5]:
+            groups[(norm(r[0]), r[3], norm(r[5]))].append(i)
+    drop = set()
+    for _, idxs in groups.items():
+        if len(idxs) < 2:
+            continue
+        for a in range(len(idxs)):
+            i = idxs[a]
+            if i in drop:
+                continue
+            for b in range(a + 1, len(idxs)):
+                j = idxs[b]
+                if j in drop:
+                    continue
+                if hav(places[i][1], places[i][2], places[j][1], places[j][2]) > thresh:
+                    continue
+                ei = not (places[i][6] or places[i][7])
+                ej = not (places[j][6] or places[j][7])
+                if ei and not ej:
+                    drop.add(i); break
+                if ej and not ei:
+                    drop.add(j)
+    return [p for k, p in enumerate(places) if k not in drop], len(drop)
+
 def main():
     raw = json.load(open(os.path.join(DATA, 'places.json'), encoding='utf-8'))
     places = raw['places']
     removed = 0
     if '--dedupe' in sys.argv:
         places, removed = dedupe(places)
+        places, removed2 = merge_empty_dupes(places)
+        print('merge empty dupes removed', removed2)
         raw['places'] = places
         json.dump(raw, open(os.path.join(DATA, 'places.json'), 'w', encoding='utf-8'),
                   ensure_ascii=False, separators=(',', ':'))
