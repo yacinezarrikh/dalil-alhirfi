@@ -209,7 +209,10 @@
   }
 
   function footNote(n) {
-    const num = Number(n).toLocaleString('fr').replace(/\u202f|\u00a0/g, ' ');
+    // الفرنسية كتكتب 24 396، و العربية كتكتب 24,396
+    const num = LANG === 'fr'
+      ? Number(n).toLocaleString('fr').replace(/\u202f|\u00a0/g, ' ')
+      : Number(n).toLocaleString('en');
     if (LANG === 'fr') {
       return 'Données d\'<a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>, ' +
         'd\'<a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> et d\'annuaires publics : ' +
