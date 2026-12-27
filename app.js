@@ -24,6 +24,7 @@ function arNorm(s) {
   if (!s) return '';
   return s
     .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')   // é -> e، باش "médecin" و "medecin" يعطيو نفس النتيجة
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ى/g, 'ي').replace(/ئ/g, 'ي').replace(/ؤ/g, 'و')
     .replace(/ة/g, 'ه')
@@ -453,24 +454,68 @@ const SYN_RAW = {
   'aluminium': 8, 'aluminuim': 8, 'الومينيوم': 8, 'المنيوم': 8, 'verre': 8, 'زاج': 8,
   'soudure': 9, 'soudeur': 9, 'ferronnerie': 9, 'حداد': 9, 'لحام': 9, 'fer': 9, 'حديد': 9,
   'serrurerie': 10, 'serrurier': 10, 'قفل': 10, 'مفاتيح': 10, 'مفتاح': 10,
+  // المحروقات
+  'carburant': 15, 'essence': 15, 'gasoil': 15, 'gasoline': 15, 'fuel': 15, 'مازوت': 15, 'محطه': 15, 'station': 15,
+  // البنوك
+  'banque': 12, 'bank': 12, 'atm': 12, 'dab': 12, 'distributeur': 12, 'صراف': 12, 'سحب': 12,
+  // البريد
+  'poste': 13, 'لابوسط': 13, 'بوسطه': 13,
+  // الاتصالات
+  'telecom': 14, 'telecommunication': 14, 'internet': 14, 'fibre': 14, 'adsl': 14, 'هاتف': 14, 'تيليفون': 14,
+  // الصحة
+  'sante': 16, 'صحه': 16,   // "médecin" و "مستشفى" كيقلبو بالسمية، ماشي بالفئة كاملة
+  // السوبرماركت و الحوانت
+  'epicerie': 0, 'alimentation': 0, 'بقاله': 0, 'حانوت': 0, 'سوبرماركت': 0,
+  // الإدارات
+  'administration': 18, 'اداره': 18, 'بيرو': 18,
+  // النقل و السيارات
+  'voiture': 11, 'automobile': 11, 'نقل': 11, 'سيارات': 11,
 };
 const SYN = {};
 Object.keys(SYN_RAW).forEach((k) => { SYN[arNorm(k)] = SYN_RAW[k]; });
 
+// كلمات كتعني نفس الحاجة بلا ما تكون فئة: البحث بوحدة كيلقى الأخرى
+const ALIAS_RAW = {
+  'كوافير': ['coiffeur', 'coiffure', 'حلاق'],
+  'حلاق': ['coiffeur', 'coiffure', 'كوافير'],
+  'مطعم': ['restaurant'],
+  'restaurant': ['مطعم'],
+  'مخبزه': ['boulangerie', 'four'],
+  'boulangerie': ['مخبزه'],
+  'طبيب': ['medecin', 'docteur'],
+  'ميكانيك': ['garage', 'mecanique', 'mecanicien'],
+  'كراج': ['garage'],
+  'مقهى': ['cafe'],
+  'cafe': ['مقهى'],
+  'مستشفى': ['hopital', 'clinique'],
+  'souk': ['سوق'],
+  'سوق': ['souk', 'marche'],
+  'marche': ['سوق'],
+  'فران': ['four', 'boulangerie'],
+};
+const ALIAS = {};
+Object.keys(ALIAS_RAW).forEach((k) => { ALIAS[arNorm(k)] = ALIAS_RAW[k].map(arNorm); });
+function wordAlts(w) {
+  const a = ALIAS[w];
+  return a ? [w].concat(a) : [w];
+}
+
 function pickPlaces(view) {
-  // إلا كان الدليل مازال كينزل و عندنا شظية الفئة/الماركة، كنخدمو بيها
-  if (!state.loaded && state.shardRows && state.shardView && state.shardView.kind === view.kind &&
-      (view.kind === 'query' ? state.shardView.q === view.q : state.shardView.id === view.id)) {
-    return state.shardRows.slice();
-  }
-  const all = state.places;
+  // إلا كان الدليل مازال كينزل، كنخدمو بالشظايا اللي وصلو (و كنفلتريو فيهم بنفس القواعد)
+  const useShard = !state.loaded && state.shardRows && state.shardView && state.shardView.kind === view.kind &&
+    (view.kind === 'query' ? state.shardView.q === view.q : state.shardView.id === view.id);
+  const all = useShard ? state.shardRows : state.places;
   if (view.kind === 'brand') return all.filter((p) => p.brand === view.id);
   if (view.kind === 'cat') return all.filter((p) => p.cat === view.id);
   if (view.kind === 'query') {
     const nq = arNorm(view.q);
     if (!nq) return [];
     const words = nq.split(' ').filter(Boolean);
-    const text = all.filter((p) => words.every((w) => p.q.indexOf(w) >= 0));
+    const text = all.filter((p) => words.every((w) => {
+      const as = wordAlts(w);
+      for (let k = 0; k < as.length; k++) if (as[k] && p.q.indexOf(as[k]) >= 0) return true;
+      return false;
+    }));
     const cats = new Set(words.map((w) => SYN[w]).filter((c) => c != null));
     if (!cats.size) return text;
     const seen = new Set(text.map((p) => p.i));
