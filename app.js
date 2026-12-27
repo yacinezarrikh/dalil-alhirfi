@@ -74,6 +74,72 @@ function hideToast() {
   if (t) t.hidden = true;
 }
 
+/* ===== طلب صاحب المحل: زيد رقمك ===== */
+function maPhone(raw) {
+  let d = String(raw || '').replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  let r = '';
+  if (d.startsWith('212')) r = d.slice(3);
+  else if (d.startsWith('0')) r = d.slice(1);
+  else if (d.length === 9) r = d;
+  if (!/^[5-8]\d{8}$/.test(r)) return '';
+  return '+212 ' + r[0] + ' ' + r.slice(1, 3) + ' ' + r.slice(3, 5) + ' ' + r.slice(5, 7) + ' ' + r.slice(7, 9);
+}
+
+function openClaim(p) {
+  const tr = (s) => (window.I18N ? I18N.T(s) : s);
+  const prev = document.getElementById('claimWrap');
+  if (prev) prev.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'claimWrap';
+  wrap.className = 'claimwrap';
+  const place = [p.name, nearCity(p)].filter(Boolean).join(' — ');
+  wrap.innerHTML = '<div class="claimbox" role="dialog" aria-modal="true" aria-labelledby="claimTitle">'
+    + '<button class="claimx" type="button" aria-label="' + tr('سد') + '">✕</button>'
+    + '<h3 id="claimTitle">' + tr('زيد رقم المحل') + '</h3>'
+    + '<p class="claimplace">' + escapeHtml(place) + '</p>'
+    + '<label class="claimlbl">' + tr('رقم التيليفون ديال المحل')
+    + '<input id="claimPhone" type="tel" inputmode="tel" maxlength="20" placeholder="06 12 34 56 78" autocomplete="tel"></label>'
+    + '<p class="claimerr" id="claimErr" hidden>' + tr('الرقم ماشي صحيح. كتب رقم مغربي: 06… ولا 05… ولا +212…') + '</p>'
+    + '<a class="btn primary claimwa off" id="claimWa" href="#" target="_blank" rel="noopener" aria-disabled="true">' + tr('صيفط فـ WhatsApp') + '</a>'
+    + '<p class="claimnote">' + tr('خاص الرسالة تولي من التيليفون ديال المحل نفسه. هاكا كنعرفو بلي نتا صاحب المحل، و ما كنقبلوش رقم من شي حد آخر.') + '</p>'
+    + '<p class="claimnote">' + tr('إلا كان الرقم مسجل عندنا من قبل، كنحافظو بالجوج و كنراجعو قبل ما نبدلو.') + '</p>'
+    + '</div>';
+  document.body.appendChild(wrap);
+  const input = document.getElementById('claimPhone');
+  const err = document.getElementById('claimErr');
+  const wa = document.getElementById('claimWa');
+  const sync = () => {
+    const ph = maPhone(input.value);
+    if (!ph) { wa.setAttribute('aria-disabled', 'true'); wa.classList.add('off'); wa.href = '#'; return ''; }
+    wa.classList.remove('off');
+    wa.setAttribute('aria-disabled', 'false');
+    err.hidden = true;
+    wa.href = 'https://wa.me/' + CLAIM_WA + '?text=' + encodeURIComponent('CLAIM|' + p.key + '|' + (p.name || '') + '|' + ph);
+    return ph;
+  };
+  input.addEventListener('input', sync);
+  wa.addEventListener('click', (e) => {
+    if (!maPhone(input.value)) { e.preventDefault(); err.hidden = false; input.focus(); return; }
+    toast('إلا صيفطتي الرسالة، غادي نتحققو و نزيدو الرقم');
+  });
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  wrap.querySelector('.claimx').addEventListener('click', () => wrap.remove());
+  sync();
+  setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-claim]');
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const i = +b.getAttribute('data-claim');
+  const all = (state.places || []).concat(state.shardRows || []);
+  const p = all.find((x) => x.i === i);
+  if (p) openClaim(p);
+});
+
 function toast(msg, ms, action) {
   const t = $('#toast');
   t.textContent = (window.I18N ? I18N.T(msg) : msg);
@@ -93,19 +159,28 @@ function toast(msg, ms, action) {
 /* ---------- data ---------- */
 /* طبقة التيليفونات: data/phones.json، المفتاح = lat,lng (5 منازل). كتزيد غير التيليفونات المتحققة. */
 const PH = Object.create(null);
-let phReady = false;
-const phPromise = fetch('data/phones.json')
-  .then((r) => (r.ok ? r.json() : null))
-  .then((d) => {
-    if (d && d.p) for (const k in d.p) PH[k] = String(d.p[k]).split('|')[0];
-    phReady = true;
-    if (state.loaded || state.shardRows) {
-      state.loaded = false; state.shardRows = null; state.shardsPromise = null;
-      Object.keys(shardCache).forEach((k) => delete shardCache[k]);
-      try { route(); } catch (e) {}
-    }
-  })
-  .catch(() => { phReady = true; });
+const CLAIM = Object.create(null);
+/* رقم الواتساب اللي كتوصل عليه طلبات أصحاب المحلات (الرسالة خاصها تولي من تيليفون المحل نفسه = دليل الملكية) */
+const CLAIM_WA = '212660663709';
+let layerReady = false;
+const layerPromise = Promise.all([
+  fetch('data/phones.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  fetch('data/claims.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+]).then((res) => {
+  const ph = res[0], cl = res[1];
+  if (ph && ph.p) for (const k in ph.p) PH[k] = String(ph.p[k]).split('|')[0];
+  const c = (cl && cl.claims) || {};
+  for (const k in c) {
+    CLAIM[k] = c[k];
+    if (c[k] && c[k].status === 'accepted' && c[k].phone && !PH[k]) PH[k] = c[k].phone;
+  }
+  layerReady = true;
+  if (state.loaded || state.shardRows) {
+    state.loaded = false; state.shardRows = null; state.shardsPromise = null;
+    Object.keys(shardCache).forEach((k) => delete shardCache[k]);
+    try { route(); } catch (e) {}
+  }
+}).catch(() => { layerReady = true; });
 
 function mapRows(rows, off) {
   const brands = state.data.brands;
@@ -119,8 +194,11 @@ function mapRows(rows, off) {
       name: r[0], lat: r[1], lng: r[2], cat: r[3], catName: cat ? cat.ar : '',
       brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '', brandAl: b && b[5] ? b[5] : '',
       street: r[5] || '', phone: r[6] || PH[(+r[1]).toFixed(5) + ',' + (+r[2]).toFixed(5)] || '', hours: r[7] || '', latin: r[8] || '', exact: r[9] === undefined ? 1 : r[9],
+      key: (+r[1]).toFixed(5) + ',' + (+r[2]).toFixed(5),
     };
     p.q = arNorm([p.name, p.brandAr, p.brandLat, p.brandAl, p.catName].join(' '));
+    p.claim = CLAIM[p.key] || null;
+    if (!r[6] && p.phone && p.claim && p.claim.status === 'accepted') p.owner = true;
     return p;
   });
 }
@@ -747,12 +825,15 @@ function itemHtml(p, idx) {
       ${dist ? `<div class="distline">${dist}</div>` : ''}
       <div class="meta">${addr}${catl}${hours}</div>
       ${p.exact === 1 ? '' : (p.exact === 3 ? `<div class="prec ap">محلك — ماشي متأكد بعد</div>` : `<div class="prec ${p.exact === 2 ? 'ok' : 'ap'}">${p.exact === 2 ? 'موقع حسب العنوان' : 'تقريبي حسب العنوان'}</div>`)}
+      ${p.owner ? `<div class="prec ok">${window.I18N ? I18N.T('رقم من صاحب المحل') : 'رقم من صاحب المحل'}</div>` : ''}
+      ${p.claim && p.claim.status === 'conflict' ? `<div class="prec ap">${window.I18N ? I18N.T('صاحب المحل اقترح رقما آخر — قيد المراجعة') : 'صاحب المحل اقترح رقما آخر — قيد المراجعة'}</div>` : ''}
     </div>
     <div class="acts">
       <a class="mini go" href="${dir}" target="_blank" rel="noopener">الطريق</a>
       ${(() => { const ns = dialNums(p.phone); if (!ns.length) return ''; const lbl = window.I18N ? I18N.T('اتصال') : 'اتصال';
         return ns.map((n, k) => `<a class="mini" href="tel:${n}">${lbl}${ns.length > 1 ? ' ' + (k + 1) : ''}</a>`).join(''); })()}
       <button class="mini" data-map="${p.i}">الخريطة</button>
+      ${p.phone ? '' : `<button class="mini add" data-claim="${p.i}">${window.I18N ? I18N.T('زيد رقمك') : 'زيد رقمك'}</button>`}
     </div>
   </div>`;
 }

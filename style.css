@@ -279,3 +279,19 @@ select.city{
 .leaflet-popup-content{margin:8px 12px;font-size:13px;line-height:1.5}
 .leaflet-popup-content .pp{margin:2px 0 0}
 .leaflet-popup-content-wrapper{border-radius:10px}
+
+
+/* ===== طلب صاحب المحل: زيد رقمك ===== */
+.mini.add{background:#0e5a46;color:#fff;border-color:#0e5a46}
+.claimwrap{position:fixed;inset:0;background:rgba(12,32,26,.45);display:flex;align-items:flex-end;justify-content:center;z-index:4000;padding:0}
+.claimbox{background:#fff;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:18px 16px 20px;position:relative;box-shadow:0 -8px 30px rgba(0,0,0,.18);max-height:92vh;overflow:auto}
+@media(min-width:560px){.claimwrap{align-items:center}.claimbox{border-radius:16px;margin:0 12px}}
+.claimx{position:absolute;top:10px;inset-inline-end:10px;background:transparent;border:0;font-size:18px;line-height:1;color:#5b6b64;cursor:pointer;padding:6px}
+.claimbox h3{margin:0 0 4px;font-size:17px;color:#0e5a46}
+.claimplace{margin:0 0 14px;color:#5b6b64;font-size:13px}
+.claimlbl{display:block;font-size:13px;color:#2c3b35;margin-bottom:6px}
+.claimlbl input{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid #cfdad5;border-radius:10px;font:inherit;font-size:16px;direction:ltr;text-align:start}
+.claimerr{margin:8px 0 0;color:#a3311f;font-size:12.5px}
+.claimwa{display:block;text-align:center;margin-top:12px;text-decoration:none}
+.claimwa.off{opacity:.45;pointer-events:none}
+.claimnote{margin:10px 0 0;font-size:12px;line-height:1.6;color:#5b6b64}
