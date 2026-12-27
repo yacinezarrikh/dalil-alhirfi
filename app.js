@@ -735,6 +735,12 @@ function itemHtml(p, idx) {
 }
 
 function updateResultsInPlace() {
+  // العداد خاصو يبقى الرقم الحقيقي حتى إلى اللائحة مازال كتزيد
+  const v0 = state.view;
+  if (v0 && v0.kind === 'cat' && state.chunkPending && state.chunkPending[v0.id]) {
+    const tag0 = document.querySelector('.maptag');
+    if (tag0) tag0.textContent = cntLabel(state.chunkPending[v0.id]);
+  }
   if (!state.view || state.userInteracted) return;
   const listEl = $('#list');
   if (!listEl || !state.map) return;                 // مازال ما تبناش الشاشة
@@ -1100,8 +1106,8 @@ function route() {
         if (state.loaded) return;                     // الدليل الكامل وصل، الطريق العادي كيتكلف
         state.shardRows = rows;
         state.shardView = want;
+        loadRestChunks(want);   // قبل الرسم: باش العداد يبان بالرقم الحقيقي من أول مرة
         renderResults(want);
-        loadRestChunks(want);
       });
       return;
     }
