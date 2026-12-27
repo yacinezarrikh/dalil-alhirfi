@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v72';
+const VERSION = 'dalil-v73';
 const SHELL = [
   './',
   'index.html',
@@ -46,8 +46,9 @@ self.addEventListener('message', (e) => {
     const cache = await caches.open(VERSION);
     const meta = await cache.match('data/stats.json');
     if (!meta) return;
-    let n = 19;
-    try { const j = await meta.json(); n = (j.cats || []).length || 19; } catch (err) {}
+    let j = {};
+    try { j = await meta.clone().json(); } catch (err) {}
+    const n = (j.cats || []).length || 19;
     for (let i = 0; i < n; i++) {
       const url = 'data/c/' + i + '.json';
       if (await cache.match(url)) continue;
@@ -59,8 +60,7 @@ self.addEventListener('message', (e) => {
       await new Promise((r) => setTimeout(r, 400));   // بلا ما نحتلو الباندويث
     }
     // من بعد الفئات: شظايا الماركات (385 كيلو فالمجموع) باش صفحة الماركة تخدم بلا إنترنت
-    let brands = [];
-    try { const j = await meta.json(); brands = (j.brands || []).map((b) => b[0]).filter(Boolean); } catch (err) {}
+    const brands = (j.brands || []).map((b) => b[0]).filter(Boolean);
     for (const name of brands) {
       const url = 'data/b/' + encodeURIComponent(name) + '.json';
       if (await cache.match(url)) continue;
