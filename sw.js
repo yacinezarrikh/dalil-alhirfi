@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v77';
+const VERSION = 'dalil-v78';
 const SHELL = [
   './',
   'index.html',
@@ -31,9 +31,16 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
+// كل تطبيقاتنا على نفس الدومين: ما كنمسحوش غير الكاشات اللي بدات بـ dalil-
+const PREFIX = 'dalil-';
+
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+    caches.keys()
+      .then((keys) => Promise.all(keys
+        .filter((k) => k.indexOf(PREFIX) === 0)
+        .filter((k) => k !== VERSION && k !== VERSION + '-tiles')
+        .map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
