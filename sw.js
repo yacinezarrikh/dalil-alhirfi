@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v86';
+const VERSION = 'dalil-v87';
 const SHELL = [
   './',
   'index.html',
@@ -30,7 +30,10 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  /* cache: 'reload' — بلاها المتصفح كيجيب النسخة القديمة من الكاش ديال HTTP من بعد كل نشر */
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 // كل تطبيقاتنا على نفس الدومين: ما كنمسحوش غير الكاشات اللي بدات بـ dalil-
