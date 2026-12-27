@@ -171,7 +171,7 @@ function streamAllShards() {
         // المستخدم كيتفاعل مع الخريطة: كنكمّلو اللائحة بلا ما نعاودو نبنيو الخريطة
         const full = sortPlaces(pickPlaces(state.view));
         const tag = document.querySelector('.maptag');
-        if (tag) tag.textContent = full.length + (window.I18N && I18N.lang === 'fr' ? ' résultats' : ' نتيجة');
+        if (tag) tag.textContent = cntLabel(full.length);
         drawList(full);
       } else {
         route();
@@ -586,7 +586,7 @@ function renderResults(view) {
       <select class="city" id="citySel2">${cityOptions()}</select>
     </div>
     ${state.originApprox ? `<p class="approxnote">${state.geoDenied ? 'ما قدرناش نجيبو موقعك. المسافة محسوبة من الدار البيضاء، و اختار مدينتك من القائمة فوق.' : 'المسافة محسوبة من الدار البيضاء. اختار مدينتك من القائمة فوق باش تكون المسافة من عندك.'}</p>` : ''}
-    <div class="mapwrap"><div id="map"></div><button class="fitall" id="fitAll">كل المغرب</button><span class="maptag">${list.length} نتيجة</span></div>
+    <div class="mapwrap"><div id="map"></div><button class="fitall" id="fitAll">كل المغرب</button><span class="maptag">${cntLabel(list.length)}</span></div>
     <div class="list" id="list"></div>
   `;
 
@@ -619,6 +619,14 @@ function renderResults(view) {
 }
 
 const EMERGENCY = { '15': 1, '19': 1, '177': 1, '911': 1, '150': 1, '141': 1 };
+function cntLabel(n) {
+  const fr = window.I18N && I18N.lang === 'fr';
+  if (fr) return n + (n >= 2 ? ' résultats' : ' résultat');
+  if (n === 2) return 'نتيجتان';
+  const m = n % 100;
+  if (n >= 3 && m >= 3 && m <= 10) return n + ' نتائج';
+  return n + ' نتيجة';
+}
 function dialNums(ph) {
   return String(ph || '').split(/[;,/|]+/).map((x) => x.replace(/[^\d+]/g, ''))
     .filter((x) => { const d = x.replace(/\D/g, ''); return d.length >= 8 || EMERGENCY[d]; }).slice(0, 3);
@@ -703,7 +711,7 @@ function updateResultsInPlace() {
   if (!listEl || !state.map) return;                 // مازال ما تبناش الشاشة
   const list = sortPlaces(pickPlaces(state.view));
   const tag = document.querySelector('.maptag');
-  if (tag) tag.textContent = list.length + (window.I18N && I18N.lang === 'fr' ? ' résultats' : ' نتيجة');
+  if (tag) tag.textContent = cntLabel(list.length);
   // إلا كانت اللائحة عامرة، كنبدلو غير العدد: ما كنعاودوش نبنيو الكارت باش ما تضيعش الضغطة
   if (listEl.querySelectorAll('.rcard').length < 40) {
     drawList(list);
