@@ -1,0 +1,52 @@
+[
+ {
+  "name": "Chirurgie",
+  "phone": "622464",
+  "cat": "الصحة",
+  "street": "Avenue Abdallah Chefchaouni",
+  "lat": 34.04112,
+  "lng": -4.99664,
+  "city": "",
+  "source": "osm"
+ },
+ {
+  "name": "Docteur",
+  "phone": "652187",
+  "cat": "الصحة",
+  "street": "Avenue Abdelali Benchekroun",
+  "lat": 34.04049,
+  "lng": -4.99789,
+  "city": "",
+  "source": "osm"
+ },
+ {
+  "name": "Cardiologue",
+  "phone": "653087",
+  "cat": "الصحة",
+  "street": "Avenue Mohamed es Saoui",
+  "lat": 34.03723,
+  "lng": -4.99942,
+  "city": "",
+  "source": "osm"
+ },
+ {
+  "name": "Orthodontie",
+  "phone": "626410",
+  "cat": "الصحة",
+  "street": "Avenue Mohamed Zektouni",
+  "lat": 34.03607,
+  "lng": -4.99686,
+  "city": "",
+  "source": "osm"
+ },
+ {
+  "name": "هاتف",
+  "phone": "1234123",
+  "cat": "الصحة",
+  "street": "Rue des Cédriers 12",
+  "lat": 34.03629,
+  "lng": -6.79445,
+  "city": "",
+  "source": "osm"
+ }
+]
