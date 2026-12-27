@@ -91,10 +91,11 @@ function toast(msg, ms, action) {
 }
 
 /* ---------- data ---------- */
-function mapRows(rows) {
+function mapRows(rows, off) {
   const brands = state.data.brands;
   const cats = state.data.cats;
-  return rows.map((r, i) => {
+  return rows.map((r, i0) => {
+    const i = (off || 0) + i0;
     const b = r[4] ? brands[r[4] - 1] : null;
     const cat = cats[r[3]];
     const p = {
@@ -112,10 +113,36 @@ function mapRows(rows) {
 const shardCache = {};
 function shardUrl(view) {
   if (!view) return null;
-  if (view.kind === 'cat') return 'data/c/' + view.id + '.json';
+  if (view.kind === 'cat') {
+    const cc = state.stats && state.stats.chunkCount && state.stats.chunkCount[String(view.id)];
+    return 'data/c/' + view.id + (cc ? '-0' : '') + '.json';
+  }
   if (view.kind === 'brand') return 'data/b/' + encodeURIComponent(view.id) + '.json';
   return null;
 }
+// الفئات الكبيرة: كنعرضو الجزء الأول بسرعة و كنكمّلو الباقي فالخلفية
+function loadRestChunks(view) {
+  const cc = state.stats && state.stats.chunkCount && state.stats.chunkCount[String(view.id)];
+  if (!cc || cc < 2) return;
+  state.chunkPending = state.chunkPending || {};
+  state.chunkPending[view.id] = (state.stats.counts && state.stats.counts[String(view.id)]) || 0;
+  const mine = state.shardRows;
+  let k = 1;
+  const stop = () => { delete state.chunkPending[view.id]; };
+  const step = () => {
+    if (k >= cc) { stop(); const tag = document.querySelector('.maptag'); if (tag && state.shardView && state.shardView.id === view.id && state.shardRows === mine) tag.textContent = cntLabel(sortPlaces(pickPlaces(view)).length); return; }
+    if (state.loaded || state.shardRows !== mine || !state.shardView || state.shardView.kind !== 'cat' || state.shardView.id !== view.id) { stop(); return; }
+    const url = 'data/c/' + view.id + '-' + (k++) + '.json';
+    fetch(url).then((r) => (r.ok ? r.json() : [])).then((rows) => {
+      if (state.loaded || state.shardRows !== mine || !state.shardView || state.shardView.id !== view.id) { stop(); return; }
+      state.shardRows = mine.concat(mapRows(rows, mine.length));
+      if ($('#list') && state.map) updateResultsInPlace(); else if (state.shardView) renderResults(view);
+      setTimeout(step, 0);
+    }).catch(() => stop());
+  };
+  setTimeout(step, 0);
+}
+
 function loadShard(view) {
   const url = shardUrl(view);
   if (!url) return Promise.resolve(null);
@@ -586,7 +613,7 @@ function renderResults(view) {
       <select class="city" id="citySel2">${cityOptions()}</select>
     </div>
     ${state.originApprox ? `<p class="approxnote">${state.geoDenied ? 'ما قدرناش نجيبو موقعك. المسافة محسوبة من الدار البيضاء، و اختار مدينتك من القائمة فوق.' : 'المسافة محسوبة من الدار البيضاء. اختار مدينتك من القائمة فوق باش تكون المسافة من عندك.'}</p>` : ''}
-    <div class="mapwrap"><div id="map"></div><button class="fitall" id="fitAll">كل المغرب</button><span class="maptag">${cntLabel(list.length)}</span></div>
+    <div class="mapwrap"><div id="map"></div><button class="fitall" id="fitAll">كل المغرب</button><span class="maptag">${cntLabel(state.chunkPending && state.chunkPending[view.id] ? state.chunkPending[view.id] : list.length)}</span></div>
     <div class="list" id="list"></div>
   `;
 
@@ -1074,6 +1101,7 @@ function route() {
         state.shardRows = rows;
         state.shardView = want;
         renderResults(want);
+        loadRestChunks(want);
       });
       return;
     }

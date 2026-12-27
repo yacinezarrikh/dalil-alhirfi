@@ -116,9 +116,17 @@ def main():
         bycat[r[3]].append(r)
         if r[4]:
             bybrand[id_by_idx[r[4]]].append(r)
+    chunk_count = {}
     for c, rows in bycat.items():
         open(os.path.join(DATA, 'c', f'{c}.json'), 'w', encoding='utf-8').write(
             json.dumps(rows, ensure_ascii=False, separators=(',', ':')))
+        if len(rows) > 1200:
+            n = (len(rows) + 999) // 1000
+            for k in range(n):
+                part = rows[k * 1000:(k + 1) * 1000]
+                open(os.path.join(DATA, 'c', f'{c}-{k}.json'), 'w', encoding='utf-8').write(
+                    json.dumps(part, ensure_ascii=False, separators=(',', ':')))
+            chunk_count[str(c)] = n
     for bid, rows in bybrand.items():
         fn = urllib.parse.quote(bid, safe='')
         open(os.path.join(DATA, 'b', fn + '.json'), 'w', encoding='utf-8').write(
@@ -128,6 +136,7 @@ def main():
     sizes = [len(gzip.compress(open(os.path.join(DATA, 'c', f'{i}.json'), 'rb').read(), 6))
              for i in range(len(raw['cats']))]
     stats['catSize'] = sizes
+    stats['chunkCount'] = chunk_count
     json.dump(stats, open(os.path.join(DATA, 'stats.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, separators=(',', ':'))
     print('places', len(places), 'cats', len(bycat), 'brands', len(bybrand))
