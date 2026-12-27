@@ -219,6 +219,8 @@
     }
   }
 
+  function cityName(n) { return LANG === 'fr' ? (CITY_FR[n] || n) : n; }
+
   function footNote(n) {
     // الفرنسية كتكتب 24 396، و العربية كتكتب 24,396
     const num = LANG === 'fr'
@@ -226,17 +228,17 @@
       : Number(n).toLocaleString('en');
     if (LANG === 'fr') {
       return 'Données d\'<a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>, ' +
-        'd\'<a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> et d\'annuaires publics : ' +
+        'd\'<a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> (dont des données Foursquare) et d\'annuaires publics : ' +
         num + ' commerces, agences et services au Maroc. Chaque point est la position réelle du commerce ; les agences dont nous n\'avons que l\'adresse ne sont pas placées sur la carte. ' +
         '<a href="privacy.html">Confidentialité</a>';
     }
     return 'المعطيات من <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a>، ' +
-      'ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>، ومن دلائل المحلات العمومية، فيها ' +
+      'ومن <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> (وفيها معطيات Foursquare)، ومن دلائل المحلات العمومية، فيها ' +
       num + ' محل وفرع وخدمة فالمغرب. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة. ' +
       '<a href="privacy.html">سياسة الخصوصية</a>';
   }
 
-  window.I18N = { T, setLang, translateDom, footNote, get lang() { return LANG; } };
+  window.I18N = { T, setLang, translateDom, footNote, cityName, get lang() { return LANG; } };
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === 'fr' ? 'ltr' : 'rtl';
 })();

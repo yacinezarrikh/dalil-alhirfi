@@ -93,7 +93,9 @@ function openClaim(p) {
   const wrap = document.createElement('div');
   wrap.id = 'claimWrap';
   wrap.className = 'claimwrap';
-  const place = [p.name, nearCity(p)].filter(Boolean).join(' — ');
+  const cityAr = nearCity(p);
+  const city = window.I18N ? I18N.cityName(cityAr) : cityAr;
+  const place = [p.name, city].filter(Boolean).join(' — ');
   wrap.innerHTML = '<div class="claimbox" role="dialog" aria-modal="true" aria-labelledby="claimTitle">'
     + '<button class="claimx" type="button" aria-label="' + tr('سد') + '">✕</button>'
     + '<h3 id="claimTitle">' + tr('زيد رقم المحل') + '</h3>'
