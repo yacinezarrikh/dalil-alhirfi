@@ -618,9 +618,10 @@ function renderResults(view) {
   });
 }
 
+const EMERGENCY = { '15': 1, '19': 1, '177': 1, '911': 1, '150': 1, '141': 1 };
 function dialNums(ph) {
   return String(ph || '').split(/[;,/|]+/).map((x) => x.replace(/[^\d+]/g, ''))
-    .filter((x) => x.replace(/\D/g, '').length >= 8).slice(0, 3);
+    .filter((x) => { const d = x.replace(/\D/g, ''); return d.length >= 8 || EMERGENCY[d]; }).slice(0, 3);
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
