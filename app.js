@@ -619,13 +619,15 @@ function renderResults(view) {
 }
 
 const EMERGENCY = { '15': 1, '19': 1, '177': 1, '911': 1, '150': 1, '141': 1 };
+function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function cntLabel(n) {
   const fr = window.I18N && I18N.lang === 'fr';
-  if (fr) return n + (n >= 2 ? ' résultats' : ' résultat');
+  const s = fmtNum(n);
+  if (fr) return s + (n >= 2 ? ' résultats' : ' résultat');
   if (n === 2) return 'نتيجتان';
   const m = n % 100;
-  if (n >= 3 && m >= 3 && m <= 10) return n + ' نتائج';
-  return n + ' نتيجة';
+  if (n >= 3 && m >= 3 && m <= 10) return s + ' نتائج';
+  return s + ' نتيجة';
 }
 function dialNums(ph) {
   return String(ph || '').split(/[;,/|]+/).map((x) => x.replace(/[^\d+]/g, ''))
