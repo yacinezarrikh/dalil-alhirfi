@@ -136,8 +136,7 @@ function loadRestChunks(view) {
     if (!alive()) { stop(); return; }
     if (k >= cc) {
       stop();
-      const tag = document.querySelector('.maptag');
-      if (tag && alive()) tag.textContent = cntLabel(sortPlaces(pickPlaces(view)).length);
+      if (state.shardView && state.shardView.kind === 'cat' && state.shardView.id === view.id && !state.loaded) renderResults(view);
       return;
     }
     const url = 'data/c/' + view.id + '-' + (k++) + '.json';
@@ -743,19 +742,21 @@ function itemHtml(p, idx) {
 }
 
 function updateResultsInPlace() {
-  // العداد خاصو يبقى الرقم الحقيقي حتى إلى اللائحة مازال كتزيد
-  const v0 = state.view;
-  if (v0 && v0.kind === 'cat' && state.chunkPending && state.chunkPending[v0.id]) {
-    const tag0 = document.querySelector('.maptag');
-    if (tag0) tag0.textContent = cntLabel(state.chunkPending[v0.id]);
-  }
   if (!state.view || state.userInteracted) return;
   const listEl = $('#list');
   if (!listEl || !state.map) return;                 // مازال ما تبناش الشاشة
   const list = sortPlaces(pickPlaces(state.view));
+  const pending = state.chunkPending && state.chunkPending[state.view.id];
   const tag = document.querySelector('.maptag');
-  if (tag) tag.textContent = cntLabel(list.length);
-  // إلا كانت اللائحة عامرة، كنبدلو غير العدد: ما كنعاودوش نبنيو الكارت باش ما تضيعش الضغطة
+  if (tag) tag.textContent = cntLabel(pending || list.length);
+  const more = $('#moreBtn');
+  if (more) {
+    const rest = list.length - state.shown;
+    if (rest > 0) {
+      more.textContent = 'عرض ' + Math.min(40, rest) + ' نتائج أخرى (' + rest + ' باقية)';
+      if (window.trDom) trDom(more);
+    }
+  }
   if (listEl.querySelectorAll('.rcard').length < 40) {
     drawList(list);
     drawMap(list);
