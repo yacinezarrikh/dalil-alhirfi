@@ -91,6 +91,22 @@ function toast(msg, ms, action) {
 }
 
 /* ---------- data ---------- */
+/* طبقة التيليفونات: data/phones.json، المفتاح = lat,lng (5 منازل). كتزيد غير التيليفونات المتحققة. */
+const PH = Object.create(null);
+let phReady = false;
+const phPromise = fetch('data/phones.json')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => {
+    if (d && d.p) for (const k in d.p) PH[k] = String(d.p[k]).split('|')[0];
+    phReady = true;
+    if (state.loaded || state.shardRows) {
+      state.loaded = false; state.shardRows = null; state.shardsPromise = null;
+      Object.keys(shardCache).forEach((k) => delete shardCache[k]);
+      try { route(); } catch (e) {}
+    }
+  })
+  .catch(() => { phReady = true; });
+
 function mapRows(rows, off) {
   const brands = state.data.brands;
   const cats = state.data.cats;
@@ -102,7 +118,7 @@ function mapRows(rows, off) {
       i,
       name: r[0], lat: r[1], lng: r[2], cat: r[3], catName: cat ? cat.ar : '',
       brand: b ? b[0] : '', brandAr: b ? b[1] : '', brandLat: b ? b[2] : '', brandAl: b && b[5] ? b[5] : '',
-      street: r[5] || '', phone: r[6] || '', hours: r[7] || '', latin: r[8] || '', exact: r[9] === undefined ? 1 : r[9],
+      street: r[5] || '', phone: r[6] || PH[(+r[1]).toFixed(5) + ',' + (+r[2]).toFixed(5)] || '', hours: r[7] || '', latin: r[8] || '', exact: r[9] === undefined ? 1 : r[9],
     };
     p.q = arNorm([p.name, p.brandAr, p.brandLat, p.brandAl, p.catName].join(' '));
     return p;

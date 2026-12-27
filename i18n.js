@@ -144,8 +144,8 @@
     [/^([\d.,]+) كم$/, (m, n) => n.replace('.', ',') + ' km'],
     [/^([\d.,]+) م من الدار البيضاء$/, (m, n) => 'à ' + n.replace('.', ',') + ' m de Casablanca'],
     [/^([\d.,]+) كم من الدار البيضاء$/, (m, n) => 'à ' + n.replace('.', ',') + ' km de Casablanca'],
-    [/^، ومن دلائل المحلات العمومية، فيها ([\d,]+) محل وفرع وخدمة فالمغرب\. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة\.$/,
-      ', et d\'annuaires publics : $1 commerces, agences et services au Maroc. Chaque point est la position réelle du commerce ; les agences dont nous n\'avons que l\'adresse ne sont pas placées sur la carte.'],
+    [/^، ومن دلائل المحلات العمومية (© مساهمو OpenStreetMap، رخصة ODbL · Overture Maps Foundation، رخصة CDLA-Permissive-2.0 · Foursquare، رخصة Apache-2.0)، فيها ([\d,]+) محل وفرع وخدمة فالمغرب\. كل نقطة فالتطبيق هي موقع المحل نفسه: الفروع اللي عندنا فيها غير العنوان ما كنحطوهاش فـ الخريطة\.$/,
+      ', et d\'annuaires publics (© OpenStreetMap contributors, ODbL · Overture Maps Foundation, CDLA-Permissive-2.0 · Foursquare, Apache-2.0) : $1 commerces, agences et services au Maroc. Chaque point est la position réelle du commerce ; les agences dont nous n\'avons que l\'adresse ne sont pas placées sur la carte.'],
   ];
 
   let LANG = 'ar';
