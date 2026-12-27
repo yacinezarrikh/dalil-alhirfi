@@ -618,6 +618,10 @@ function renderResults(view) {
   });
 }
 
+function dialNums(ph) {
+  return String(ph || '').split(/[;,/|]+/).map((x) => x.replace(/[^\d+]/g, ''))
+    .filter((x) => x.replace(/\D/g, '').length >= 8).slice(0, 3);
+}
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -685,7 +689,8 @@ function itemHtml(p, idx) {
     </div>
     <div class="acts">
       <a class="mini go" href="${dir}" target="_blank" rel="noopener">الطريق</a>
-      ${p.phone ? `<a class="mini" href="tel:${escapeHtml(p.phone.split(/[;,]/)[0])}">اتصال</a>` : ''}
+      ${(() => { const ns = dialNums(p.phone); if (!ns.length) return ''; const lbl = window.I18N ? I18N.T('اتصال') : 'اتصال';
+        return ns.map((n, k) => `<a class="mini" href="tel:${n}">${lbl}${ns.length > 1 ? ' ' + (k + 1) : ''}</a>`).join(''); })()}
       <button class="mini" data-map="${p.i}">الخريطة</button>
     </div>
   </div>`;

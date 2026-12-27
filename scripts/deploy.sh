@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# النشر: كيزيد النسخة فـ sw.js، كيدفع، و كيتحقق من الموقع الحي. كيطيح إلى النسخة ما تبدلاتش.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+MSG="${1:-تحديث}"
+URL='https://yacinezarrikh.github.io/dalil-alhirfi'
+TOKEN=$(cat /workspace/.secrets/gh-token)
+REPO="https://x-access-token:${TOKEN}@github.com/yacinezarrikh/dalil-alhirfi.git"
+
+if git diff --quiet HEAD -- . ':(exclude)sw.js' && [ -z "$(git ls-files -o --exclude-standard | grep -v '^sw.js$' || true)" ]; then
+  echo "ما كاين حتى تغيير فوق sw.js — ما تنشر والو."; exit 0
+fi
+OLD=$(grep -oE "dalil-v[0-9]+" sw.js | head -1 | grep -oE '[0-9]+')
+NEW=$((OLD + 1))
+sed -i "s/dalil-v${OLD}/dalil-v${NEW}/" sw.js
+if git diff --quiet HEAD -- sw.js; then
+  echo "خطأ: sw.js ما تبدلاتش (v${OLD}). النشر توقف." >&2; exit 1
+fi
+git add -A
+git -c user.email=agent@instinct.local -c user.name="Instinct agent" commit -q -m "${MSG} (v${NEW})"
+git push "$REPO" HEAD:main >/dev/null
+echo "دفعنا v${NEW}. كنتسناو الموقع الحي…"
+for i in $(seq 1 30); do
+  V=$(curl -s -H 'Cache-Control: no-cache' "${URL}/sw.js" | head -1)
+  case "$V" in *"dalil-v${NEW}"*) echo "الحي دابا: dalil-v${NEW}"; exit 0;; esac
+  sleep 5
+done
+echo "خطأ: الموقع الحي مازال كيخدم ${V} و الخاصو dalil-v${NEW}." >&2; exit 1
