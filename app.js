@@ -126,17 +126,25 @@ function loadRestChunks(view) {
   if (!cc || cc < 2) return;
   state.chunkPending = state.chunkPending || {};
   state.chunkPending[view.id] = (state.stats.counts && state.stats.counts[String(view.id)]) || 0;
-  const mine = state.shardRows;
+  state.chunkToken = (state.chunkToken || 0) + 1;
+  const token = state.chunkToken;
   let k = 1;
   const stop = () => { delete state.chunkPending[view.id]; };
+  const alive = () => state.chunkToken === token && !state.loaded && state.shardView &&
+    state.shardView.kind === 'cat' && state.shardView.id === view.id && state.shardRows;
   const step = () => {
-    if (k >= cc) { stop(); const tag = document.querySelector('.maptag'); if (tag && state.shardView && state.shardView.id === view.id && state.shardRows === mine) tag.textContent = cntLabel(sortPlaces(pickPlaces(view)).length); return; }
-    if (state.loaded || state.shardRows !== mine || !state.shardView || state.shardView.kind !== 'cat' || state.shardView.id !== view.id) { stop(); return; }
+    if (!alive()) { stop(); return; }
+    if (k >= cc) {
+      stop();
+      const tag = document.querySelector('.maptag');
+      if (tag && alive()) tag.textContent = cntLabel(sortPlaces(pickPlaces(view)).length);
+      return;
+    }
     const url = 'data/c/' + view.id + '-' + (k++) + '.json';
     fetch(url).then((r) => (r.ok ? r.json() : [])).then((rows) => {
-      if (state.loaded || state.shardRows !== mine || !state.shardView || state.shardView.id !== view.id) { stop(); return; }
-      state.shardRows = mine.concat(mapRows(rows, mine.length));
-      if ($('#list') && state.map) updateResultsInPlace(); else if (state.shardView) renderResults(view);
+      if (!alive()) { stop(); return; }
+      state.shardRows = state.shardRows.concat(mapRows(rows, state.shardRows.length));
+      if ($('#list') && state.map) updateResultsInPlace(); else renderResults(view);
       setTimeout(step, 0);
     }).catch(() => stop());
   };
