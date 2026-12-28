@@ -166,7 +166,13 @@ const CLAIM = Object.create(null);
 const CLAIM_WA = '212660663709';
 let layerReady = false;
 const LAYER_DAY = new Date().toISOString().slice(0, 10);   /* كيتبدل كل نهار: باش الطلبات الجديدة تبان دغيا بلا كاش */
-const layerPromise = Promise.all([
+let layerStarted = false;
+let layerPromise = null;
+/* كيتبدا من بعد أول رسم: باش ما يزاحمش الشاشة الأولى على الباندويث */
+function startLayer() {
+  if (layerStarted) return layerPromise;
+  layerStarted = true;
+  layerPromise = Promise.all([
   fetch('data/phones.json?d=' + LAYER_DAY).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   fetch('data/claims.json?d=' + LAYER_DAY).then((r) => (r.ok ? r.json() : null)).catch(() => null),
 ]).then((res) => {
@@ -184,6 +190,8 @@ const layerPromise = Promise.all([
     try { route(); } catch (e) {}
   }
 }).catch(() => { layerReady = true; });
+  return layerPromise;
+}
 
 function mapRows(rows, off) {
   const brands = state.data.brands;
@@ -1274,6 +1282,8 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
     if (rb) rb.addEventListener('click', () => { location.reload(); });
     return;
   }
+  // 1.4) طبقة التيليفونات و الطلبات: من بعد أول رسم، ماشي قبلو
+  setTimeout(() => { try { startLayer(); } catch (e) {} }, 800);
   // 1.5) الخطوط كتتحمّل من بعد ما الشاشة الأولى تبان، باش ما تاخدش الباندويث قبلها
   const loadFonts = () => {
     if (document.getElementById('fontscss')) return;
