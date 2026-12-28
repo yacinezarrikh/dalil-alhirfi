@@ -50,8 +50,17 @@ function makePlaceMarker(p) {
     title: p.name,
     keyboard: false,
   });
+  // النافذة: السمية، المدينة، الفئة، و الاتصال إلا كان الرقم
+  const city = nearCity(p);
+  const cityLbl = city && window.I18N && I18N.cityName ? I18N.cityName(city) : city;
+  const nearTxt = cityLbl ? ((window.I18N && I18N.lang === 'fr' ? 'près de ' : 'قرب ') + escapeHtml(cityLbl)) : '';
+  const tels = dialNums(p.phone);
+  const telLbl = window.I18N ? I18N.T('اتصال') : 'اتصال';
+  const acts = tels.map((n) => `<a href="tel:${n}">${telLbl}</a>`).join(' ')
+    + `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${window.I18N ? I18N.T('الطريق ←') : 'الطريق ←'}</a>`;
   m.bindPopup(`<b>${escapeHtml(titleOf(p).t)}</b>
-    <div class="pp"><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${window.I18N ? I18N.T('الطريق ←') : 'الطريق ←'}</a></div>`,
+    <div class="pp">${nearTxt ? nearTxt + ' · ' : ''}${escapeHtml(p.catName)}</div>
+    <div class="pp popacts">${acts}</div>`,
     { autoPan: true, autoPanPadding: [14, 14], closeButton: false });
   return m;
 }
