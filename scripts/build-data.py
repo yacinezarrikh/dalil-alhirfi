@@ -120,6 +120,7 @@ def main():
     for c, rows in bycat.items():
         open(os.path.join(DATA, 'c', f'{c}.json'), 'w', encoding='utf-8').write(
             json.dumps(rows, ensure_ascii=False, separators=(',', ':')))
+        # كل فئة عندها -0 (أول 1000): باش index.html يقدر يبدا التحميل بلا 404
         if len(rows) > 1200:
             n = (len(rows) + 999) // 1000
             for k in range(n):
@@ -127,6 +128,9 @@ def main():
                 open(os.path.join(DATA, 'c', f'{c}-{k}.json'), 'w', encoding='utf-8').write(
                     json.dumps(part, ensure_ascii=False, separators=(',', ':')))
             chunk_count[str(c)] = n
+        else:
+            open(os.path.join(DATA, 'c', f'{c}-0.json'), 'w', encoding='utf-8').write(
+                json.dumps(rows, ensure_ascii=False, separators=(',', ':')))
     for bid, rows in bybrand.items():
         fn = urllib.parse.quote(bid, safe='')
         open(os.path.join(DATA, 'b', fn + '.json'), 'w', encoding='utf-8').write(
