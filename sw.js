@@ -1,11 +1,10 @@
-const VERSION = 'dalil-v97';
+const VERSION = 'dalil-v98';
 const SHELL = [
   './',
   'index.html',
   'style.css',
   'fonts.css',
   'app.js',
-  'app-extra.js',
   'i18n.js',
   'manifest.webmanifest',
   'data/stats.json',
@@ -57,6 +56,10 @@ self.addEventListener('message', (e) => {
     // الخطوط: فالتثبيت كانت 126 كيلو كتزاحم أول رسم. دابا كتتحمل هنا، من بعد ما الشاشة تكون واجدة.
     const FONTS = ['fonts/plex-ar-400.woff2', 'fonts/plex-ar-500.woff2', 'fonts/plex-ar-600.woff2',
       'fonts/plex-lat-400.woff2', 'fonts/plex-lat-500.woff2', 'fonts/plex-lat-600.woff2'];
+    // app-extra.js (الخريطة، الفورم، الطلب): كيتحمل هنا ماشي فالتثبيت
+    if (!(await cache.match('app-extra.js'))) {
+      try { const r = await fetch('app-extra.js'); if (r && r.ok) await cache.put('app-extra.js', r.clone()); } catch (err) {}
+    }
     for (const f of FONTS) {
       if (await cache.match(f)) continue;
       try { const res = await fetch(f); if (res && res.ok) await cache.put(f, res.clone()); } catch (err) { break; }
