@@ -514,6 +514,7 @@ function renderHome() {
   $('#mark').hidden = false;
   $('#back').hidden = true;
   $('#locate').hidden = false;
+  trDom($('#topbar'));
 
   const cats = state.data.cats;
   // الأعداد كتجي من stats (محسوبة من الدليل الرسمي فقط)، و إلا من المعطيات إلا ما كانش stats
@@ -754,6 +755,9 @@ function renderResults(view) {
 
   // ارتفاع الهيدر الثابت: باش الشريط يلصق تحتو بلا ما يبان نص عنصر
   syncHdrH();
+  // الترجمة هنا، ماشي فـ route: العنوان و الشريط كيتبدلو من بعد trDom ديال route
+  trDom($('#topbar'));
+  trDom($('#main'));
   if (!window._hdrBound) {
     window._hdrBound = true;
     window.addEventListener('resize', syncHdrH);
