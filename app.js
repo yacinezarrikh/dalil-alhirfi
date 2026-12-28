@@ -444,6 +444,12 @@ function loadingHTML(msg) {
 
 function loadStats() {
   // ملف صغير (بضع كيلوبايت) فيه الفئات والماركات والمدن والعدادات، باش الشاشة الرئيسية تبان دغيا
+  // إلا بدا التحميل من index.html (window.__preStats) كنستعملو نفس الطلب: بلا RTT زايدة
+  if (window.__preStats) {
+    const pre = window.__preStats;
+    window.__preStats = null;
+    return pre.then((st) => st || fetch('data/stats.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  }
   return fetch('data/stats.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
 }
 
