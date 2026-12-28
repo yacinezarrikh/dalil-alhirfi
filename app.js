@@ -74,6 +74,62 @@ function hideToast() {
   if (t) t.hidden = true;
 }
 
+function maPhone(raw) {
+  let d = String(raw || '').replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  let r = '';
+  if (d.startsWith('212')) r = d.slice(3);
+  else if (d.startsWith('0')) r = d.slice(1);
+  else if (d.length === 9) r = d;
+  if (!/^[5-8]\d{8}$/.test(r)) return '';
+  return '+212 ' + r[0] + ' ' + r.slice(1, 3) + ' ' + r.slice(3, 5) + ' ' + r.slice(5, 7) + ' ' + r.slice(7, 9);
+}
+
+function openClaim(p) {
+  const tr = (s) => (window.I18N ? I18N.T(s) : s);
+  const prev = document.getElementById('claimWrap');
+  if (prev) prev.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'claimWrap';
+  wrap.className = 'claimwrap';
+  const cityAr = nearCity(p);
+  const city = window.I18N ? I18N.cityName(cityAr) : cityAr;
+  const place = [p.name, city].filter(Boolean).join(' — ');
+  wrap.innerHTML = '<div class="claimbox" role="dialog" aria-modal="true" aria-labelledby="claimTitle">'
+    + '<button class="claimx" type="button" aria-label="' + tr('سد') + '">✕</button>'
+    + '<h3 id="claimTitle">' + tr('زيد رقم المحل') + '</h3>'
+    + '<p class="claimplace">' + escapeHtml(place) + '</p>'
+    + '<label class="claimlbl">' + tr('رقم التيليفون ديال المحل')
+    + '<input id="claimPhone" type="tel" inputmode="tel" maxlength="20" placeholder="06 12 34 56 78" autocomplete="tel"></label>'
+    + '<p class="claimerr" id="claimErr" hidden>' + tr('الرقم ماشي صحيح. كتب رقم مغربي: 06… ولا 05… ولا +212…') + '</p>'
+    + '<a class="btn primary claimwa off" id="claimWa" href="#" target="_blank" rel="noopener" aria-disabled="true">' + tr('صيفط فـ WhatsApp') + '</a>'
+    + '<p class="claimnote">' + tr('خاص الرسالة تولي من التيليفون ديال المحل نفسه. هاكا كنعرفو بلي نتا صاحب المحل، و ما كنقبلوش رقم من شي حد آخر.') + '</p>'
+    + '<p class="claimnote">' + tr('إلا كان الرقم مسجل عندنا من قبل، كنحافظو بالجوج و كنراجعو قبل ما نبدلو.') + '</p>'
+    + '</div>';
+  document.body.appendChild(wrap);
+  const input = document.getElementById('claimPhone');
+  const err = document.getElementById('claimErr');
+  const wa = document.getElementById('claimWa');
+  const sync = () => {
+    const ph = maPhone(input.value);
+    if (!ph) { wa.setAttribute('aria-disabled', 'true'); wa.classList.add('off'); wa.href = '#'; return ''; }
+    wa.classList.remove('off');
+    wa.setAttribute('aria-disabled', 'false');
+    err.hidden = true;
+    wa.href = 'https://wa.me/' + CLAIM_WA + '?text=' + encodeURIComponent('CLAIM|' + p.key + '|' + (p.name || '') + '|' + ph);
+    return ph;
+  };
+  input.addEventListener('input', sync);
+  wa.addEventListener('click', (e) => {
+    if (!maPhone(input.value)) { e.preventDefault(); err.hidden = false; input.focus(); return; }
+    toast('إلا صيفطتي الرسالة، غادي نتحققو و نزيدو الرقم');
+  });
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  wrap.querySelector('.claimx').addEventListener('click', () => wrap.remove());
+  sync();
+  setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
+}
+
 /* ===== طلب صاحب المحل: زيد رقمك ===== */
 
 
@@ -85,7 +141,7 @@ document.addEventListener('click', (e) => {
   const i = +b.getAttribute('data-claim');
   const all = (state.places || []).concat(state.shardRows || []);
   const p = all.find((x) => x.i === i);
-  if (p) ensureExtra().then(() => openClaim(p)).catch(() => {});
+  if (p) openClaim(p);
 });
 
 function toast(msg, ms, action) {
