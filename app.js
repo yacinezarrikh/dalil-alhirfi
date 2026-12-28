@@ -428,12 +428,31 @@ function loadScriptOnce(src) {
     document.head.appendChild(el);
   });
 }
+function loadCssOnce(href) {
+  return new Promise((resolve) => {
+    if (document.querySelector('link[data-lcss="' + href + '"]')) return resolve();
+    const el = document.createElement('link');
+    el.rel = 'stylesheet';
+    el.href = href;
+    el.setAttribute('data-lcss', href);
+    el.onload = () => resolve();
+    el.onerror = () => resolve();
+    document.head.appendChild(el);
+  });
+}
 function ensureLeaflet() {
   if (window.L && window.L.markerClusterGroup) return Promise.resolve();
   if (!leafletPromise) {
-    leafletPromise = loadScriptOnce('vendor/leaflet/leaflet.js')
-      .then(() => loadScriptOnce('vendor/leaflet/markercluster.js'))
-      .catch((e) => { leafletPromise = null; throw e; });
+    // CSS ديال الخريطة كتجي مع السكريبت، ماشي فالهيد: 5 كيلو ماشي ضروريين قبل أول كارت
+    const css = Promise.all([
+      loadCssOnce('vendor/leaflet/leaflet.css'),
+      loadCssOnce('vendor/leaflet/MarkerCluster.css'),
+      loadCssOnce('vendor/leaflet/MarkerCluster.Default.css'),
+    ]);
+    leafletPromise = Promise.all([
+      loadScriptOnce('vendor/leaflet/leaflet.js').then(() => loadScriptOnce('vendor/leaflet/markercluster.js')),
+      css,
+    ]).then(() => {}).catch((e) => { leafletPromise = null; throw e; });
   }
   return leafletPromise;
 }
