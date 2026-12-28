@@ -539,7 +539,7 @@ function renderHome() {
         ${g.items.map((b) => `
           <a class="bcard" href="#/b/${b[0]}">
             <span class="mono">${(b[2] || b[1]).trim().charAt(0)}</span>
-            <span class="nm"><b>${b[1]}</b><span class="l1">${bcount[b[0]] || 0} فرع</span></span>
+            <span class="nm"><b>${escapeHtml(window.I18N && I18N.lang === 'fr' ? (b[2] || b[1]) : b[1])}</b><span class="l1">${bcount[b[0]] || 0} فرع</span></span>
           </a>`).join('')}
       </div>
     </section>`).join('');
