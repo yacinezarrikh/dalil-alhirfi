@@ -25,6 +25,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<script>
+/* الشظية ديال الفئة كتبدا هنا، موازية مع app.js: بلاها كانت كتسنى stats.json و من بعد كتطلب
+   (400 ms RTT زايدة). إلا كانت الفئة صغيرة و ما كاينش -0، الطلب كيرجع 404 و app.js كيطلب الملف العادي. */
+(function () {
+  var m = /^#\/?c\/(\d+)/.exec(location.hash || '');
+  if (!m) return;
+  var url = 'data/c/' + m[1] + '-0.json';
+  window.__pre = { url: url, p: fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) };
+})();
+</script>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
 <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.Default.css">

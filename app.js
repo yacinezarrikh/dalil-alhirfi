@@ -259,10 +259,15 @@ function loadShard(view) {
   const url = shardUrl(view);
   if (!url) return Promise.resolve(null);
   if (!shardCache[url]) {
-    shardCache[url] = fetch(url)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((rows) => (rows ? mapRows(rows) : null))
-      .catch(() => null);
+    const pre = window.__pre && window.__pre.url === url ? window.__pre.p : null;
+    const base = pre || fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    shardCache[url] = base.then((rows) => {
+      if (rows) return mapRows(rows);
+      const plain = url.replace(/-0\.json$/, '.json');
+      if (plain === url) return null;
+      return fetch(plain).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        .then((r2) => (r2 ? mapRows(r2) : null));
+    });
   }
   return shardCache[url];
 }
