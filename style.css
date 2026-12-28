@@ -113,6 +113,9 @@ select.city{
   border-bottom:1px solid var(--line);position:sticky;top:var(--hdr-h,0px);z-index:500;flex-wrap:wrap;
 }
 .toolbar .grow{flex:1}
+.toolbar .tbsearch{flex:1;margin:0;min-width:140px}
+/* فالتيليفون البحث كياخد سطر كامل: البلاصة الباقية ضيقة و النص كيتقطع */
+@media (max-width:620px){.toolbar .tbsearch{flex:1 1 100%;min-width:0}}
 #map{height:44vh;min-height:260px;width:100%;background:#e9e5d9;z-index:1}
 /* فالتيليفون الخريطة كتاخد بلاصة النتائج، كنقصوها باش الكارت الأول يبان */
 @media (max-width:620px){#map{height:26vh;min-height:150px}}

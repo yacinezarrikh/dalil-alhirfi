@@ -552,7 +552,7 @@ function renderHome() {
   $('#main').className = '';
   $('#main').innerHTML = `
     <div class="searchwrap">
-      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="شنو كتقلب عليه؟ بيم، بريد بنك…" aria-label="قلب">
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="شنو كتقلب عليه؟" aria-label="قلب">
       <span class="mag" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg></span>
     </div>
     ${state.loadError ? '<div class="loaderr" id="loaderr"><span class="lerrmsg">ما قدرناش نحمّلو الدليل.</span><button class="retrybtn" id="retryLoad" type="button">عاود المحاولة</button></div>' : ''}
@@ -746,7 +746,7 @@ function renderResults(view) {
   $('#main').className = 'wide';
   $('#main').innerHTML = `
     <div class="toolbar">
-      <div class="searchwrap" style="flex:1;margin:0;min-width:140px">
+      <div class="searchwrap tbsearch">
         <input id="q2" type="search" inputmode="search" autocomplete="off" placeholder="قلب على محل ولا بنك…" value="${view.kind === 'query' ? escapeHtml(view.q) : ''}">
       </div>
       <button class="btn" id="nearBtn2"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 00-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> قريب مني</button>
