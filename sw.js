@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v90';
+const VERSION = 'dalil-v91';
 const SHELL = [
   './',
   'index.html',
@@ -53,6 +53,14 @@ self.addEventListener('message', (e) => {
     const cache = await caches.open(VERSION);
     const meta = await cache.match('data/stats.json');
     if (!meta) return;
+    // الخطوط: فالتثبيت كانت 126 كيلو كتزاحم أول رسم. دابا كتتحمل هنا، من بعد ما الشاشة تكون واجدة.
+    const FONTS = ['fonts/plex-ar-400.woff2', 'fonts/plex-ar-500.woff2', 'fonts/plex-ar-600.woff2',
+      'fonts/plex-lat-400.woff2', 'fonts/plex-lat-500.woff2', 'fonts/plex-lat-600.woff2'];
+    for (const f of FONTS) {
+      if (await cache.match(f)) continue;
+      try { const res = await fetch(f); if (res && res.ok) await cache.put(f, res.clone()); } catch (err) { break; }
+      await new Promise((r) => setTimeout(r, 200));
+    }
     let j = {};
     try { j = await meta.clone().json(); } catch (err) {}
     const n = (j.cats || []).length || 19;
