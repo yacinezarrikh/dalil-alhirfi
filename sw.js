@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v93';
+const VERSION = 'dalil-v94';
 const SHELL = [
   './',
   'index.html',
@@ -122,6 +122,25 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (url.origin !== location.origin) return;
+
+  // data/c/<id>-0.json: الفئات الصغيرة ما عندهاش أجزاء. بدل ما يرجع 404 (و يبان خطأ فالكونزول)،
+  // كنرجعو الملف الكامل ديال الفئة.
+  const m0 = /\/data\/c\/(\d+)-0\.json$/.exec(url.pathname);
+  if (m0) {
+    e.respondWith((async () => {
+      const hit = await caches.match(e.request, { ignoreSearch: true });
+      if (hit) return hit;
+      const r = await fetch(e.request).catch(() => null);
+      if (r && r.ok) {
+        const copy = r.clone();
+        caches.open(VERSION).then((c) => c.put(e.request, copy)).catch(() => {});
+        return r;
+      }
+      const plain = await fetch('data/c/' + m0[1] + '.json').catch(() => null);
+      return plain || new Response('[]', { headers: { 'content-type': 'application/json' } });
+    })());
+    return;
+  }
 
   // app shell + data: cache first, refresh in background
   e.respondWith(
