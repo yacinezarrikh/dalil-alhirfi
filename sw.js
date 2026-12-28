@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v89';
+const VERSION = 'dalil-v90';
 const SHELL = [
   './',
   'index.html',
@@ -21,12 +21,7 @@ const SHELL = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon.svg',
-  'fonts/plex-ar-400.woff2',
-  'fonts/plex-ar-500.woff2',
-  'fonts/plex-ar-600.woff2',
-  'fonts/plex-lat-400.woff2',
-  'fonts/plex-lat-500.woff2',
-  'fonts/plex-lat-600.woff2',
+  // الخطوط ماشي فـ SHELL: 126 كيلو على الوير فالتثبيت، و هي كتتحمل من بعد أول رسم
 ];
 
 self.addEventListener('install', (e) => {
