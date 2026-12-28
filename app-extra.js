@@ -234,18 +234,3 @@ function renderAdd() {
   });
 }
 
-/* ---- shopText ---- */
-function shopText(s) {
-  const cat = state.data.cats[s.cat] ? state.data.cats[s.cat].ar : '';
-  return [
-    (window.I18N ? I18N.T('محل جديد فـ دليل الحرفي') : 'محل جديد فـ دليل الحرفي'),
-    (window.I18N ? I18N.T('السمية:') : 'السمية:') + ' ' + s.name,
-    (window.I18N ? I18N.T('الفئة:') : 'الفئة:') + ' ' + cat,
-    (window.I18N ? I18N.T('المدينة:') : 'المدينة:') + ' ' + s.city,
-    s.street ? (window.I18N ? I18N.T('العنوان:') : 'العنوان:') + ' ' + s.street : '',
-    (window.I18N ? I18N.T('الإحداثيات:') : 'الإحداثيات:') + ' ' + s.lat + ', ' + s.lng,
-    'https://www.google.com/maps?q=' + s.lat + ',' + s.lng,
-    s.phone ? (window.I18N ? I18N.T('التيليفون:') : 'التيليفون:') + ' ' + s.phone : '',
-    s.note ? (window.I18N ? I18N.T('ملاحظة:') : 'ملاحظة:') + ' ' + s.note : '',
-  ].filter(Boolean).join('\n');
-}
