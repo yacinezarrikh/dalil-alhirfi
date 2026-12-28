@@ -1,4 +1,4 @@
-const VERSION = 'dalil-v107';
+const VERSION = 'dalil-v108';
 const SHELL = [
   './',
   'index.html',

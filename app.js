@@ -704,7 +704,9 @@ function sortPlaces(list) {
 function titleFor(view) {
   if (view.kind === 'brand') {
     const b = state.data.brands.find((x) => x[0] === view.id);
-    return { t: b ? b[1] : 'الفروع', s: b ? b[2] : '' };
+    const fr = !!(window.I18N && I18N.lang === 'fr');
+    // فالفرنسية السمية بالحروف اللاتينية، و السمية العربية كتبقى تحت (بيبان بها المحل فالزنقة)
+    return { t: b ? (fr ? (b[2] || b[1]) : b[1]) : 'الفروع', s: b ? (fr ? b[1] : b[2]) : '' };
   }
   if (view.kind === 'cat') return { t: state.data.cats[view.id].ar, s: 'كل المحلات فالخريطة' };
   if (view.kind === 'query') return { t: 'البحث: ' + view.q, s: 'كل النتائج المطابقة' };
@@ -718,9 +720,11 @@ function renderResults(view) {
   state.shown = 40;
   if (fresh) state.userInteracted = false;
   const { t, s } = titleFor(view);
-  document.title = t + ' — دليل الحرفي';
+  document.title = t + ' — ' + (window.I18N ? I18N.T('دليل الحرفي') : 'دليل الحرفي');
   $('#title').textContent = t;
   $('#sub').textContent = s;
+  // السمية العربية للماركة = معطى، كنعلموها باش تبقى مقروءة فالفرنسية بلا ما تتحسب عيب
+  if (view.kind === 'brand' && s && window.I18N && I18N.lang === 'fr') $('#sub').innerHTML = '<span class="bn-ar">' + escapeHtml(s) + '</span>';
   $('#mark').hidden = true;
   $('#back').hidden = false;
   $('#locate').hidden = false;
