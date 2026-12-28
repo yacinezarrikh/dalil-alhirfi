@@ -16,6 +16,9 @@ SWBODY=$(git diff HEAD -- sw.js | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | g
 if git diff --quiet HEAD -- . ':(exclude)sw.js' && [ -z "$(git ls-files -o --exclude-standard | grep -v '^sw.js$' || true)" ] && [ -z "$SWBODY" ]; then
   echo "ما كاين حتى تغيير حقيقي (غير رقم النسخة) — ما تنشر والو."; exit 0
 fi
+# حارس: أي سمية كتتعيّط من app.js و معرّفة غير فـ app-extra.js كتطيّح boot كامل (v110)
+python3 scripts/check-refs.py
+
 OLD=$(grep -oE "dalil-v[0-9]+" sw.js | head -1 | grep -oE '[0-9]+')
 NEW=$((OLD + 1))
 sed -i "s/dalil-v${OLD}/dalil-v${NEW}/" sw.js
