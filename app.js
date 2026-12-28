@@ -972,7 +972,7 @@ function route() {
     const h0 = location.hash.replace(/^#\/?/, '');
     if (!h0) return renderHome();          // الرئيسية كتبنى من stats، بلا ما تستنى الدليل
     const v = viewFromHash();
-    if (v && v.kind === 'add') return ensureExtra().then(renderAdd).catch(() => {});   // الفورم كيحتاج غير الفئات و المدن من stats
+    if (v && v.kind === 'add') return ensureExtra().then(() => renderAdd()).catch(() => {});   // الفورم كيحتاج غير الفئات و المدن من stats
     if (shardUrl(v)) {
       $('#main').innerHTML = loadingHTML('كنحمّلو النتائج…');
       const want = v;
@@ -999,7 +999,7 @@ function route() {
   if (parts[0] === 'b' && parts[1]) return renderResults({ kind: 'brand', id: parts[1] });
   if (parts[0] === 'c' && parts[1] !== undefined && parts[1] !== '') return renderResults({ kind: 'cat', id: +parts[1] });
   if (parts[0] === 'q' && parts[1]) return renderResults({ kind: 'query', q: decodeURIComponent(parts[1]) });
-  if (parts[0] === 'add') return ensureExtra().then(renderAdd).catch(() => {});
+  if (parts[0] === 'add') return ensureExtra().then(() => renderAdd()).catch(() => {});
   if (parts[0] === 'near') {
     if (!state.origin) {
       return askLocation((o) => { if (o) renderResults({ kind: 'near' }); else renderHome(); });
