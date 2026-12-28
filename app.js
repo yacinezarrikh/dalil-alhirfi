@@ -979,6 +979,12 @@ function drawList(list) {
       if (!card) return;
       const p = (state.listItems || []).find((x) => x.i === +card.dataset.i);
       if (!p) return;
+      const mapBtn = e.target.closest && e.target.closest('[data-map]');
+      if (mapBtn) {                                // زر الخريطة: كان بلا خدمة
+        state.userInteracted = true;
+        ensureExtra().then(() => focusPlace(p)).catch(() => {});
+        return;
+      }
       if (e.target.closest('a,button')) return;   // الأزرار و الروابط عندهم خدمتهم
       state.userInteracted = true;
       ensureExtra().then(() => focusPlace(p)).catch(() => {});
