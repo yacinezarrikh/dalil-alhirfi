@@ -50,6 +50,34 @@ function haversine(a, b, c, d) {
 
 function trDom(root) { if (window.I18N) I18N.translateDom(root || document.body); }
 
+// البحث: نفس السلوك فالحقل ديال الرئيسية و ديال الشريط (وقفة 700ms، 3 حروف، Enter دغيا)
+function searchTo(v) {
+  const h = '#/q/' + encodeURIComponent(v);
+  if (location.hash === h) return;
+  state.searchFocusAt = Date.now(); // باش المستعمل يكمل الكتابة بلا ما يعاود يحل الحقل
+  location.hash = h;
+}
+
+function wireSearch(el) {
+  if (!el || el._wired) return;
+  el._wired = true;
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const v = el.value.trim();
+    if (v.length < 2) return;
+    clearTimeout(el._t);
+    searchTo(v);
+  });
+  el.addEventListener('input', () => {
+    clearTimeout(el._t);
+    const v = el.value.trim();
+    if (v.length < 3) return;
+    el._t = setTimeout(() => searchTo(v), 700);
+  });
+  // ملي المستعمل كيخرج من الحقل بيدو، ما بقاش عندنا سبب نرجعو ليه التركيز
+  el.addEventListener('blur', () => { if (Date.now() - (state.searchFocusAt || 0) > 600) state.searchFocusAt = 0; });
+}
+
 function syncHdrH() {
   const tb = document.getElementById('topbar');
   if (tb) document.documentElement.style.setProperty('--hdr-h', tb.offsetHeight + 'px');
@@ -573,15 +601,7 @@ function renderHome() {
   const rl = $('#retryLoad');
   if (rl) rl.addEventListener('click', () => { state.loadError = false; renderHome(); route(); });
 
-  const q = $('#q');
-  q.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && q.value.trim().length >= 2) location.hash = '#/q/' + encodeURIComponent(q.value.trim());
-  });
-  q.addEventListener('input', () => {
-    clearTimeout(q._t);
-    const v = q.value.trim();
-    if (v.length >= 3) q._t = setTimeout(() => { location.hash = '#/q/' + encodeURIComponent(v); }, 700);
-  });
+  wireSearch($('#q'));
   wireMyList();
   $('#nearBtn').addEventListener('click', () => askLocation(() => { location.hash = '#/near'; }));
   $('#citySel').addEventListener('change', (e) => {
@@ -767,10 +787,7 @@ function renderResults(view) {
     window.addEventListener('resize', syncHdrH);
   }
 
-  const q2 = $('#q2');
-  q2.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && q2.value.trim().length >= 2) location.hash = '#/q/' + encodeURIComponent(q2.value.trim());
-  });
+  wireSearch($('#q2'));
   $('#nearBtn2').addEventListener('click', () => askLocation(() => renderResults(state.view)));
   $('#citySel2').addEventListener('change', (e) => {
     const idx = e.target.value;
@@ -780,6 +797,11 @@ function renderResults(view) {
     state.city = c[0];
     renderResults(state.view);
   });
+
+  if (state.searchFocusAt && Date.now() - state.searchFocusAt < 1500) {
+    const f = $('#q2');
+    if (f) { try { f.focus(); const n = f.value.length; f.setSelectionRange(n, n); } catch (e) {} }
+  }
 
   drawList(list);
   ensureExtra().then(() => ensureLeaflet()).then(() => { initMap(); drawMap(list); }).catch(() => {});
