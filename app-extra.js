@@ -59,7 +59,7 @@ function makePlaceMarker(p) {
   const acts = tels.map((n) => `<a href="tel:${n}">${telLbl}</a>`).join(' ')
     + `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${window.I18N ? I18N.T('الطريق ←') : 'الطريق ←'}</a>`;
   m.bindPopup(`<b>${escapeHtml(titleOf(p).t)}</b>
-    <div class="pp">${nearTxt ? nearTxt + ' · ' : ''}${escapeHtml(p.catName)}</div>
+    <div class="pp">${nearTxt ? nearTxt + ' · ' : ''}${escapeHtml(window.I18N ? I18N.T(p.catName) : p.catName)}</div>
     <div class="pp popacts">${acts}</div>`,
     { autoPan: true, autoPanPadding: [14, 14], closeButton: false });
   return m;
