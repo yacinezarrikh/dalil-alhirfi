@@ -847,9 +847,12 @@ function catIcon(cat) {
 function itemHtml(p, idx) {
   const dist = p.d != null ? `<span class="d">${fmtDist(p.d)}${state.originApprox ? ' من الدار البيضاء' : ''}</span>` : '';
   const near = nearCity(p);
-  const place = p.street ? escapeHtml(p.street) : (near ? 'قرب ' + escapeHtml(near) : escapeHtml(p.catName));
+  const city = near && window.I18N && I18N.cityName ? I18N.cityName(near) : near;
+  const place = p.street ? escapeHtml(p.street) : (city ? 'قرب ' + escapeHtml(city) : escapeHtml(p.catName));
   const addr = place ? `<span>${place}</span>` : '';
-  const catl = p.street ? `<span>${escapeHtml(p.catName)}</span>` : '';
+  /* المدينة دايمًا كتبان: اللي عندو زنقة كانت كتفوت بلا مدينة */
+  const catl = p.street && city ? `<span class="citytag">${escapeHtml(city)}</span>`
+    : (p.street ? `<span>${escapeHtml(p.catName)}</span>` : '');
   const hours = p.hours ? `<span>${escapeHtml(p.hours)}</span>` : '';
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
   return `<div class="rcard" data-i="${p.i}">

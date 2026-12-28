@@ -153,6 +153,7 @@ select.city{
   color:var(--ink);display:inline-flex;align-items:center;gap:5px;font-weight:500;
 }
 .mini.go{background:var(--green);color:#f7f5ee;border-color:var(--green)}
+.rcard .citytag{color:var(--green);font-weight:500}
 .mini svg,.btn svg{display:block}
 .mini:active{opacity:.85}
 .empty{padding:34px 8px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.8}
