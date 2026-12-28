@@ -219,7 +219,7 @@
     }
   }
 
-  function cityName(n) { return LANG === 'fr' ? (CITY_FR[n] || n) : n; }
+  function cityName(n) { return LANG === 'fr' ? (CITY_FR[n] || (window.LOC_FR && window.LOC_FR[n]) || n) : n; }
 
   function footNote(n) {
     // الفرنسية كتكتب 24 396، و العربية كتكتب 24,396
