@@ -132,6 +132,12 @@
     'المحروقات': 'Carburants',
     'الصحة': 'Santé',
     'خدمات ومهن': 'Services et métiers',
+    'المطاعم': 'Restaurants',
+    'الفنادق': 'Hôtels',
+    'المدارس': 'Écoles',
+    'مطعم': 'restaurant',
+    'فندق': 'hôtel',
+    'مدرسة': 'école',
     'الإدارات': 'Administrations',
     // مجموعات الماركات
     'السوبرماركت': 'Supermarchés',

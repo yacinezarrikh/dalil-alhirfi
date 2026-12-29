@@ -199,6 +199,47 @@ const LAYER_DAY = new Date().toISOString().slice(0, 10);   /* كيتبدل كل 
 let layerStarted = false;
 let layerPromise = null;
 /* كيتبدا من بعد أول رسم: باش ما يزاحمش الشاشة الأولى على الباندويث */
+/* ---- طبقة زايدة: مطاعم، فنادق، مدارس من OpenStreetMap (data/x) ----
+   كتبنى من بعد أول رسم، و كتزيد فئات 19/20/21 بلا ما نمسّو data/places.json */
+function applyExtra() {
+  if (!state.extraRows || !state.extraRows.length) return 0;
+  const have = new Set(state.places.map((p) => p.key + '|' + p.cat));
+  const add = state.extraRows.filter((p) => !have.has(p.key + '|' + p.cat));
+  if (add.length) state.places = state.places.concat(add);
+  state.extraCount = state.extraRows.length;
+  return add.length;
+}
+
+function loadExtra() {
+  if (state.extraPromise) return state.extraPromise;
+  state.extraPromise = fetch('data/x/index.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((idx) => {
+      if (!idx) return null;
+      const ids = Object.keys(idx).filter((k) => /^[0-9]+$/.test(k));
+      const files = [];
+      ids.forEach((k) => {
+        const c = idx[k];
+        state.data.cats[+k] = { id: c.id, ar: c.ar };
+        for (let i = 0; i < c.chunks; i++) files.push('data/x/' + k + '-' + i + '.json');
+      });
+      return Promise.all(files.map((f) => fetch(f).then((r) => (r.ok ? r.json() : [])).catch(() => [])))
+        .then((parts) => {
+          const rows = [].concat.apply([], parts);
+          if (!rows.length) return null;
+          state.extraRows = mapRows(rows, 100000);   // إحداثيات الكارت: ما كتتصادمش مع الدليل الأساسي
+          applyExtra();
+          const v = state.view;
+          const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+          const onNew = v && (v.kind === 'home' || (v.kind === 'cat' && v.id >= 19) || v.kind === 'query');
+          if (!busy && (!v || onNew)) route();
+          return mapped.length;
+        });
+    })
+    .catch(() => null);
+  return state.extraPromise;
+}
+
 function startLayer() {
   if (layerStarted) return layerPromise;
   layerStarted = true;
@@ -337,6 +378,7 @@ function streamAllShards() {
     }
     if (done === total && acc.length) {
       state.places = mapRows(acc);
+      applyExtra();
       mergeMyShops();
       state.loaded = true;
       state.shardRows = null;
@@ -442,6 +484,7 @@ function loadData() {
   }).then((data) => {
   state.data = data;
   state.places = mapRows(data.places);
+  applyExtra();
   state.loaded = true;
   state.shardRows = null;
   });
@@ -558,7 +601,9 @@ function renderHome() {
       if (p.brand) bcount[p.brand] = (bcount[p.brand] || 0) + 1;
     });
   }
-  const totalVerified = stats ? stats.n : state.places.filter((p) => !p.mine).length;
+  // الطبقة الزايدة (مطاعم/فنادق/مدارس) كتزيد فعدادات الفئات، باش الشيب يبان
+  if (state.extraRows) state.extraRows.forEach((p) => { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+  const totalVerified = stats ? stats.n + (state.extraCount || 0) : state.places.filter((p) => !p.mine).length;
 
   const groups = brandGroups().map((g) => `
     <section class="sec">
@@ -627,6 +672,9 @@ function cityOptions() {
 
 /* ---------- مرادفات البحث (دارجة و فرنسية) ---------- */
 const SYN_RAW = {
+  'مطعم': 19, 'مطاعم': 19, 'restaurant': 19, 'restaurants': 19, 'snack': 19, 'fastfood': 19, 'fast-food': 19, 'cafe': 19, 'café': 19, 'مقهى': 19, 'مقاهي': 19, 'كافي': 19,
+  'فندق': 20, 'فنادق': 20, 'hotel': 20, 'hotels': 20, 'رياض': 20, 'riad': 20, 'auberge': 20, 'residence': 20,
+  'مدرسة': 21, 'مدارس': 21, 'école': 21, 'ecole': 21, 'school': 21, 'ثانوية': 21, 'إعدادية': 21, 'اعدادية': 21, 'ابتدائية': 21, 'lycee': 21, 'lycée': 21, 'college': 21, 'collège': 21, 'primaire': 21,
   'quincaillerie': 2, 'droguerie': 2, 'قيساريه': 2, 'قيسارية': 2, 'دروغيري': 2, 'كيساريا': 2, 'حدايد': 2,
   'bricolage': 1, 'bricoma': 1, 'مواد': 1, 'سيمون': 1, 'ciment': 1, 'بناء': 1, 'جير': 1,
   'menuiserie': 3, 'menuisier': 3, 'نجار': 3, 'نجاره': 3, 'منويزي': 3, 'مينويزي': 3, 'bois': 3, 'خشب': 3,
@@ -1224,6 +1272,8 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
   }
   // 1.4) طبقة التيليفونات و الطلبات: من بعد أول رسم، ماشي قبلو
   setTimeout(() => { try { startLayer(); } catch (e) {} }, 800);
+  // 1.4.1) الطبقة الزايدة (مطاعم/فنادق/مدارس): كتزيد على خاطرها بعد 1.2 ثانية
+  setTimeout(() => { try { loadExtra(); } catch (e) {} }, 1200);
   // 1.5) الخطوط كتتحمّل من بعد ما الشاشة الأولى تبان، باش ما تاخدش الباندويث قبلها
   const loadFonts = () => {
     if (document.getElementById('fontscss')) return;
