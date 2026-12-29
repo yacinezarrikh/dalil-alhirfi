@@ -96,6 +96,17 @@ function bindLang() {
   });
 }
 
+/* زر تحديد الموقع فالهيدر: كان بلا خدمة (بحال زر الخريطة قبل) */
+function bindLocate() {
+  const b = document.getElementById('locate');
+  if (!b || b._bound) return;
+  b._bound = true;
+  b.addEventListener('click', () => askLocation((o) => {
+    if (!o) { toast('ما قدرناش نجيبو موقعك. اختار مدينة من القائمة.'); return; }
+    if (location.hash.indexOf('/near') >= 0) route(); else location.hash = '#/near';
+  }));
+}
+
 function hideToast() {
   const t = document.getElementById('toast');
   clearTimeout(toast._t);
@@ -1154,6 +1165,7 @@ function myShopsSection() {
     return `<div class="myrow">
       <div class="mbody"><b>${escapeHtml(s.name)}</b><span class="l1">${escapeHtml(s.city || '')} · ${s.sent ? 'متصيفط' : 'ما تصيفطش'}</span></div>
       ${s.sent ? '' : (href ? `<a class="mini go" href="${href}" data-sent="${i}">صيفط</a>` : `<button class="mini" data-copy="${i}">نسخ</button>`)}
+      <button class="mini" data-edit="${i}">بدّل</button>
       <button class="mini" data-del="${i}">حيد</button>
     </div>`;
   }).join('');
@@ -1170,6 +1182,12 @@ function wireMyList() {
       label: 'تراجع',
       run: () => { markSent(i, false); mergeMyShops(); renderHome(); },
     });
+  }));
+  $$('[data-edit]').forEach((b) => b.addEventListener('click', () => {
+    state.editIndex = +b.dataset.edit;
+    state.draft = null;
+    location.hash = '#/add';
+    if (location.hash === '#/add') route();
   }));
   $$('[data-del]').forEach((b) => b.addEventListener('click', () => {
     const i = +b.dataset.del;
@@ -1284,6 +1302,7 @@ window.addEventListener('hashchange', () => { hideToast(); if (state.map && loca
   if (window.requestIdleCallback) requestIdleCallback(loadFonts, { timeout: 2000 }); else setTimeout(loadFonts, 1200);
   // 2) الدليل الكامل كينزل فالكواليس من بعد ما الشاشة تبان، بلا ما يزاحم شظايا الفئات
   bindLang();
+  bindLocate();
   // تحميل مسبقي هادي للشظايا: غير من بعد ما الشاشة الأولى تكون خاملة، وحدة بوحدة
   const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
   // كنستناو 20 ثانية باش أول فتح ما يتحملش حتى بايت زايد

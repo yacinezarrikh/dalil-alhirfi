@@ -158,7 +158,29 @@ function renderAdd() {
     <div id="fDone"></div>
   `;
 
-  const start = state.origin ? { lat: state.origin.lat, lng: state.origin.lng } : { lat: CASABLANCA.lat, lng: CASABLANCA.lng };
+  // تعديل محل قديم: كنعمرو الفورم بالمعطيات ديالو
+  const editing = state.editIndex != null ? myShops()[state.editIndex] : null;
+  if (editing) {
+    state.draft = { name: editing.name, cat: String(editing.cat), city: '', street: editing.street || '',
+      phone: editing.phone || '', note: editing.note || '', lat: editing.lat, lng: editing.lng };
+    const ci = state.data.cities.findIndex((c) => c[0] === editing.city);
+    if (ci >= 0) state.draft.city = String(ci);
+    $('#title').textContent = 'بدّل المحل';
+    $('#sub').textContent = 'صلّح المعلومات و عاود صيفط';
+  }
+  // مسودة: إلا خرج المستعمل من الفورم و رجع، كيلقى اللي كتب و البلاصة اللي اختار
+  const draft = state.draft || (state.draft = {});
+  const keep = (id, key) => {
+    const el = $(id); if (!el) return;
+    if (draft[key] != null) el.value = draft[key];
+    const save = () => { draft[key] = el.value; };
+    el.addEventListener('input', save); el.addEventListener('change', save);
+  };
+  keep('#fName', 'name'); keep('#fCat', 'cat'); keep('#fCity', 'city');
+  keep('#fStreet', 'street'); keep('#fPhone', 'phone'); keep('#fNote', 'note');
+
+  const start = draft.lat != null ? { lat: draft.lat, lng: draft.lng }
+    : (state.origin ? { lat: state.origin.lat, lng: state.origin.lng } : { lat: CASABLANCA.lat, lng: CASABLANCA.lng });
   const pick = { lat: start.lat, lng: start.lng };
   ensureLeaflet().then(() => {
   if (!document.getElementById('pickMap')) return;
@@ -170,14 +192,14 @@ function renderAdd() {
   const marker = L.marker([pick.lat, pick.lng], { draggable: true }).addTo(m);
   const info = () => { $('#pickInfo').textContent = pick.lat.toFixed(5) + ' , ' + pick.lng.toFixed(5); };
   info();
-  marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; info(); });
-  m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; marker.setLatLng(e.latlng); info(); });
+  marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; draft.lat = pick.lat; draft.lng = pick.lng; info(); });
+  m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; draft.lat = pick.lat; draft.lng = pick.lng; marker.setLatLng(e.latlng); info(); });
   setTimeout(() => { if (state.map === m) m.invalidateSize(); }, 80);
 
   $('#fUseLoc').addEventListener('click', () => {
     askLocation((o) => {
       if (!o) return;
-      pick.lat = o.lat; pick.lng = o.lng;
+      pick.lat = o.lat; pick.lng = o.lng; draft.lat = o.lat; draft.lng = o.lng;
       marker.setLatLng([o.lat, o.lng]); m.setView([o.lat, o.lng], 17); info();
       toast('تحط الدبوس على موقعك. حرّكو حتى يوقف على باب المحل.');
     });
@@ -202,7 +224,16 @@ function renderAdd() {
       lng: +pick.lng.toFixed(6),
       at: Date.now(),
     };
-    const all = myShops(); all.push(shop); setMyShops(all); mergeMyShops();
+    const all = myShops();
+    if (state.editIndex != null && all[state.editIndex]) {
+      shop.sent = false;                       // تبدّل شي حاجة = خاصو يتصيفط من جديد
+      all[state.editIndex] = shop;
+    } else {
+      all.push(shop);
+    }
+    setMyShops(all); mergeMyShops();
+    state.draft = null;        // تسجل: المسودة ما بقاتش
+    state.editIndex = null;
     const text = shopText(shop);
     const wa = SUBMIT_TO.whatsapp ? `https://wa.me/${SUBMIT_TO.whatsapp}?text=${encodeURIComponent(text)}` : '';
     const mail = SUBMIT_TO.email ? `mailto:${SUBMIT_TO.email}?subject=${encodeURIComponent('محل جديد: ' + shop.name)}&body=${encodeURIComponent(text)}` : '';
