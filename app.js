@@ -17,6 +17,7 @@ const state = {
   loaded: false,
 };
 
+const PHONE_FIRST = true;   // ترتيب النتائج: اللي عندو رقم قبل
 const CASABLANCA = { lat: 33.5731, lng: -7.5898, label: 'الدار البيضاء' };
 
 /* ---------- text helpers ---------- */
@@ -113,6 +114,17 @@ function hideToast() {
   if (t) t.hidden = true;
 }
 
+/* رقم مغربي صحيح: 0[5-8] + 8 أرقام، ولا +212/00212. ماشي تحذير: الرقم الغالط ما كيتسجلش */
+function maNumber(raw) {
+  let d = String(raw || '').replace(/[^0-9+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  let r = '';
+  if (d.startsWith('212')) r = d.slice(3);
+  else if (d.startsWith('0')) r = d.slice(1);
+  else if (d.length === 9) r = d;
+  return /^[5-8][0-9]{8}$/.test(r) ? '0' + r : '';
+}
+
 function maPhone(raw) {
   let d = String(raw || '').replace(/[^\d+]/g, '');
   if (d.startsWith('+')) d = d.slice(1);
@@ -141,8 +153,8 @@ function openClaim(p) {
     + '<label class="claimlbl">' + tr('رقم التيليفون ديال المحل')
     + '<input id="claimPhone" type="tel" inputmode="tel" maxlength="20" placeholder="06 12 34 56 78" autocomplete="tel"></label>'
     + '<p class="claimerr" id="claimErr" hidden>' + tr('الرقم ماشي صحيح. كتب رقم مغربي: 06… ولا 05… ولا +212…') + '</p>'
-    + '<a class="btn primary claimwa off" id="claimWa" href="#" target="_blank" rel="noopener" aria-disabled="true">' + tr('صيفط فـ WhatsApp') + '</a>'
-    + '<p class="claimnote">' + tr('خاص الرسالة تولي من التيليفون ديال المحل نفسه. هاكا كنعرفو بلي نتا صاحب المحل، و ما كنقبلوش رقم من شي حد آخر.') + '</p>'
+    + '<a class="btn primary claimwa off" id="claimWa" href="#" aria-disabled="true">' + tr(SUBMIT_TO.whatsapp ? 'صيفط فـ WhatsApp' : 'صيفط بالإيميل') + '</a>'
+    + '<p class="claimnote">' + tr('كنتحققو من الرقم قبل ما نزيدوه: كنهزو التيليفون و كنعيطو على صاحب المحل.') + '</p>'
     + '<p class="claimnote">' + tr('إلا كان الرقم مسجل عندنا من قبل، كنحافظو بالجوج و كنراجعو قبل ما نبدلو.') + '</p>'
     + '</div>';
   document.body.appendChild(wrap);
@@ -155,13 +167,17 @@ function openClaim(p) {
     wa.classList.remove('off');
     wa.setAttribute('aria-disabled', 'false');
     err.hidden = true;
-    wa.href = 'https://wa.me/' + CLAIM_WA + '?text=' + encodeURIComponent('CLAIM|' + p.key + '|' + (p.name || '') + '|' + ph);
+    const payload = 'CLAIM|' + p.key + '|' + (p.name || '') + '|' + ph;
+    // رقم الواتساب ديال الطلبات مازال ما تعطاش: الطلب كيمشي للإيميل ديال التطبيق، و الواتساب واجد يتشعل
+    wa.href = SUBMIT_TO.whatsapp
+      ? 'https://wa.me/' + SUBMIT_TO.whatsapp + '?text=' + encodeURIComponent(payload)
+      : 'mailto:' + SUBMIT_TO.email + '?subject=' + encodeURIComponent('طلب محل: ' + (p.name || '')) + '&body=' + encodeURIComponent(payload);
     return ph;
   };
   input.addEventListener('input', sync);
   wa.addEventListener('click', (e) => {
     if (!maPhone(input.value)) { e.preventDefault(); err.hidden = false; input.focus(); return; }
-    toast('إلا صيفطتي الرسالة، غادي نتحققو و نزيدو الرقم');
+    toast('إلا صيفطتي الطلب، غادي نتحققو و نزيدو الرقم');
   });
   wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
   wrap.querySelector('.claimx').addEventListener('click', () => wrap.remove());
@@ -784,7 +800,11 @@ function sortPlaces(list) {
   if (!o) return list.slice();
   return list
     .map((p) => ({ p, d: haversine(o.lat, o.lng, p.lat, p.lng) }))
-    .sort((a, b) => a.d - b.d)
+    .sort((a, b) => {
+      // المحلات اللي عندهم تيليفون قبل: الزبون كيقلب على شي حد كيعيّط ليه. بدّل PHONE_FIRST لـ false باش ترجع
+      if (PHONE_FIRST) { const pa = a.p.phone ? 0 : 1; const pb = b.p.phone ? 0 : 1; if (pa !== pb) return pa - pb; }
+      return a.d - b.d;
+    })
     .map((x) => { x.p.d = x.d; return x.p; });
 }
 
@@ -1163,19 +1183,36 @@ function myShopsSection() {
   const rows = mine.map((s, i) => {
     const href = mailHref(s);
     return `<div class="myrow">
-      <div class="mbody"><b>${escapeHtml(s.name)}</b><span class="l1">${escapeHtml(s.city || '')} · ${s.sent ? 'متصيفط' : 'ما تصيفطش'}</span></div>
+      <div class="mbody"><b>${escapeHtml(s.name)}</b><span class="l1">${escapeHtml(s.city || '')} · ${s.sent ? 'متصيفط' : 'مسودة'}</span></div>
       ${s.sent ? '' : (href ? `<a class="mini go" href="${href}" data-sent="${i}">صيفط</a>` : `<button class="mini" data-copy="${i}">نسخ</button>`)}
       <button class="mini" data-edit="${i}">بدّل</button>
       <button class="mini" data-del="${i}">حيد</button>
     </div>`;
   }).join('');
-  return `<section class="sec"><h2>طلباتي <span class="n">${mine.length}</span></h2><div class="mylist">${rows}</div></section>`;
+  let lastB = 0;
+  try { lastB = +(localStorage.getItem('dalil_backup_at') || 0); } catch (e) {}
+  const stale = Date.now() - lastB > 7 * 86400000;
+  const note = stale
+    ? `<p class="note">خد نسخة احتياطية ديال المحلات ديالك — زر «نسخة احتياطية» فوق. المحلات كاينين غير فالتيليفون ديالك.</p>`
+    : '';
+  return `<section class="sec"><h2>طلباتي <span class="n">${mine.length}</span> <button class="mini" id="backupBtn" type="button">نسخة احتياطية</button></h2><div class="mylist">${rows}</div>${note}</section>`;
 }
 
 function wireMyList() {
+  const bk = $('#backupBtn');
+  if (bk) bk.addEventListener('click', () => {
+    const dump = JSON.stringify({ v: 1, at: Date.now(), shops: myShops() }, null, 1);
+    const done = () => { try { localStorage.setItem('dalil_backup_at', String(Date.now())); } catch (e) {}
+      toast('تنسخ. حافظ عليه عندك.'); renderHome(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(dump).then(done).catch(() => toast('ما قدرناش ننسخو'));
+    else toast('ما قدرناش ننسخو');
+  });
   $$('[data-sent]').forEach((a) => a.addEventListener('click', () => {
     const i = +a.dataset.sent;
-    markSent(i, true);
+    // «متصيفط» كيتحط غير ملي كيقول بلي صيفط. قبل: كنا كنحسبوه متصيفط غير حيت حل الإيميل.
+    setTimeout(() => renderHome(), 400);
+    toast('صيفطتي الطلب؟', 9000, { label: 'صيفطت', run: () => { markSent(i, true); renderHome(); } });
+    return;
     setTimeout(() => renderHome(), 400);
     // الإيميل كيتفتح، و إلا ما تصيفطش الطلب كيقدر يرجع
     toast('علّمنا الطلب كمتصل. إلا ما صيفطتيهش، دوس تراجع.', 7000, {

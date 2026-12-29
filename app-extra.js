@@ -211,8 +211,10 @@ function renderAdd() {
     const name = $('#fName').value.trim();
     if (name.length < 2) { toast('كتب سمية المحل'); $('#fName').focus(); return; }
     if (name.length > 60) { toast('سمية المحل طويلة بزاف (60 حرف هو الحد)'); $('#fName').focus(); return; }
-    const phone = $('#fPhone').value.trim();
-    if (phone && !/^[0-9+()\s-]{8,20}$/.test(phone)) { toast('رقم التيليفون ماشي صحيح. مثال: 0661234567'); $('#fPhone').focus(); return; }
+    const rawPhone = $('#fPhone').value.trim();
+    const phone = rawPhone ? maNumber(rawPhone) : '';
+    // رقم غالط ما كيتسجلش: «1» ولا «12345678» ماشي رقم مغربي
+    if (rawPhone && !phone) { toast('رقم التيليفون ماشي صحيح. كتب رقم مغربي: 06… ولا 05… ولا +212…'); $('#fPhone').focus(); return; }
     const shop = {
       name: name,
       cat: +$('#fCat').value,
