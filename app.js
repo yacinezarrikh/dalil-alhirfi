@@ -683,7 +683,15 @@ function wordAlts(w) {
   return a ? [w].concat(a) : [w];
 }
 
+// الفلترة بالمدينة: نفس السمية اللي كتبان فالكارت (أقرب مدينة فـ 40 كم)
 function pickPlaces(view) {
+  const base = pickPlacesBase(view);
+  if (view.kind === 'near' || !state.city) return base;
+  const city = state.city;
+  return base.filter((p) => nearCity(p) === city);
+}
+
+function pickPlacesBase(view) {
   // إلا كان الدليل مازال كينزل، كنخدمو بالشظايا اللي وصلو (و كنفلتريو فيهم بنفس القواعد)
   const useShard = !state.loaded && state.shardRows && state.shardView && state.shardView.kind === view.kind &&
     (view.kind === 'query' ? state.shardView.q === view.q : state.shardView.id === view.id);
@@ -791,7 +799,7 @@ function renderResults(view) {
   $('#nearBtn2').addEventListener('click', () => askLocation(() => renderResults(state.view)));
   $('#citySel2').addEventListener('change', (e) => {
     const idx = e.target.value;
-    if (idx === '') return;
+    if (idx === '') { state.city = ''; renderResults(state.view); return; }
     const c = state.data.cities[idx];
     state.origin = { lat: c[1], lng: c[2], label: c[0] };
     state.city = c[0];
