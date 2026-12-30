@@ -910,6 +910,15 @@ function cntLabel(n) {
 }
 function dialNums(ph) {
   return String(ph || '').split(/[;,/|]+/).map((x) => x.replace(/[^\d+]/g, ''))
+    // كل رقم مغربي كيتكتب بصيغة دولية وحدة: +212… — باش يخدم حتى ملي كتعيّط من برا
+    .map((x) => {
+      const d = x.replace(/\D/g, '');
+      if (EMERGENCY[d]) return d;                       // 19 / 15 / 177… كيف ما هو
+      if (d.startsWith('212') && d.length === 12) return '+' + d;
+      if (d.startsWith('00212') && d.length === 14) return '+' + d.slice(2);
+      if (/^0[5-8][0-9]{8}$/.test(d)) return '+212' + d.slice(1);
+      return x;
+    })
     .filter((x) => { const d = x.replace(/\D/g, ''); return d.length >= 8 || EMERGENCY[d]; }).slice(0, 3);
 }
 function escapeHtml(s) {
