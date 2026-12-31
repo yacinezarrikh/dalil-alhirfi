@@ -303,3 +303,13 @@ select.city{
 .claimwa{display:block;text-align:center;margin-top:12px;text-decoration:none}
 .claimwa.off{opacity:.45;pointer-events:none}
 .claimnote{margin:10px 0 0;font-size:12px;line-height:1.6;color:#5b6b64}
+
+/* رجوع النسخة: النص JSON، كيتقرا من اليسار لليمين و ما كيخرجش من الصندوق */
+#restoreTa{
+  width:100%;box-sizing:border-box;min-height:110px;margin:6px 0 10px;padding:10px;
+  direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical;
+}
+#restoreGo{width:100%}
+
+#restoreTa:focus{outline:2px solid var(--green);outline-offset:1px}

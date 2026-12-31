@@ -1204,10 +1204,53 @@ function myShopsSection() {
   const note = stale
     ? `<p class="note">خد نسخة احتياطية ديال المحلات ديالك — زر «نسخة احتياطية» فوق. المحلات كاينين غير فالتيليفون ديالك.</p>`
     : '';
-  return `<section class="sec"><h2>طلباتي <span class="n">${mine.length}</span> <button class="mini" id="backupBtn" type="button">نسخة احتياطية</button></h2><div class="mylist">${rows}</div>${note}</section>`;
+  return `<section class="sec"><h2>طلباتي <span class="n">${mine.length}</span> <button class="mini" id="backupBtn" type="button">نسخة احتياطية</button> <button class="mini" id="restoreBtn" type="button">رجّع نسخة</button></h2><div class="mylist">${rows}</div>${note}</section>`;
+}
+
+/* رجوع النسخة: نسخة احتياطية بلا رجوع ما كتسواش */
+function openRestore() {
+  const prev = document.getElementById('restoreWrap');
+  if (prev) prev.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'restoreWrap';
+  wrap.className = 'claimwrap';
+  wrap.innerHTML = '<div class="claimbox" role="dialog" aria-modal="true">'
+    + '<button class="claimx" type="button" aria-label="سد">✕</button>'
+    + '<h3>رجّع نسخة</h3>'
+    + '<p class="claimnote">لصق هنا النسخة اللي نسختي من «نسخة احتياطية».</p>'
+    + '<textarea id="restoreTa" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>'
+    + '<p class="claimerr" id="restoreErr" hidden>النسخة ماشي صحيحة. خاصها تكون JSON فيه المحلات.</p>'
+    + '<button class="btn primary" id="restoreGo" type="button">رجّع</button>'
+    + '</div>';
+  document.body.appendChild(wrap);
+  const ta = document.getElementById('restoreTa');
+  const err = document.getElementById('restoreErr');
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  wrap.querySelector('.claimx').addEventListener('click', () => wrap.remove());
+  document.getElementById('restoreGo').addEventListener('click', () => {
+    let list = null;
+    try {
+      const j = JSON.parse(ta.value);
+      const arr = Array.isArray(j) ? j : (j && j.shops);
+      if (Array.isArray(arr)) list = arr.filter((x) => x && typeof x.name === 'string' && x.name.trim() && isFinite(x.lat) && isFinite(x.lng));
+    } catch (e) {}
+    if (!list || !list.length) { err.hidden = false; return; }
+    const before = myShops();
+    setMyShops(list);
+    mergeMyShops();
+    wrap.remove();
+    renderHome();
+    toast('ترجعات النسخة (' + list.length + ' محل)', 8000, {
+      label: 'تراجع',
+      run: () => { setMyShops(before); mergeMyShops(); renderHome(); },
+    });
+  });
+  setTimeout(() => { try { ta.focus(); } catch (e) {} }, 60);
 }
 
 function wireMyList() {
+  const rs = $('#restoreBtn');
+  if (rs) rs.addEventListener('click', () => openRestore());
   const bk = $('#backupBtn');
   if (bk) bk.addEventListener('click', () => {
     const dump = JSON.stringify({ v: 1, at: Date.now(), shops: myShops() }, null, 1);
