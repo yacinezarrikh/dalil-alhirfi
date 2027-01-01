@@ -133,6 +133,7 @@
     'الصحة': 'Santé',
     'خدمات ومهن': 'Services et métiers',
     'ترجعات النسخة': 'Sauvegarde restaurée',
+    'كنتحققو من الرقم قبل ما نزيدوه: كنهزو التيليفون و كنعيطو على صاحب المحل.': 'Nous vérifions le numéro avant de l\'ajouter : nous appelons le commerce pour confirmer.',
     'نسخة احتياطية': 'Sauvegarde',
     'رجّع نسخة': 'Restaurer',
     'بدّل': 'Modifier',
