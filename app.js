@@ -1192,7 +1192,7 @@ function myShopsSection() {
   const rows = mine.map((s, i) => {
     const href = mailHref(s);
     return `<div class="myrow">
-      <div class="mbody"><b>${escapeHtml(s.name)}</b><span class="l1">${escapeHtml(s.city || '')} · ${s.sent ? 'متصيفط' : 'مسودة'}</span></div>
+      <div class="mbody"><b>${escapeHtml(s.name)}</b><span class="l1">${escapeHtml(s.city || '')} · <span class="st">${s.sent ? 'متصيفط' : 'مسودة'}</span></span></div>
       ${s.sent ? '' : (href ? `<a class="mini go" href="${href}" data-sent="${i}">صيفط</a>` : `<button class="mini" data-copy="${i}">نسخ</button>`)}
       <button class="mini" data-edit="${i}">بدّل</button>
       <button class="mini" data-del="${i}">حيد</button>
@@ -1223,6 +1223,7 @@ function openRestore() {
     + '<button class="btn primary" id="restoreGo" type="button">رجّع</button>'
     + '</div>';
   document.body.appendChild(wrap);
+  trDom(wrap);
   const ta = document.getElementById('restoreTa');
   const err = document.getElementById('restoreErr');
   wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
@@ -1240,8 +1241,8 @@ function openRestore() {
     mergeMyShops();
     wrap.remove();
     renderHome();
-    toast('ترجعات النسخة (' + list.length + ' محل)', 8000, {
-      label: 'تراجع',
+    toast((window.I18N ? I18N.T('ترجعات النسخة') : 'ترجعات النسخة') + ' (' + list.length + ')', 8000, {
+      label: window.I18N ? I18N.T('تراجع') : 'تراجع',
       run: () => { setMyShops(before); mergeMyShops(); renderHome(); },
     });
   });
@@ -1255,7 +1256,7 @@ function wireMyList() {
   if (bk) bk.addEventListener('click', () => {
     const dump = JSON.stringify({ v: 1, at: Date.now(), shops: myShops() }, null, 1);
     const done = () => { try { localStorage.setItem('dalil_backup_at', String(Date.now())); } catch (e) {}
-      toast('تنسخ. حافظ عليه عندك.'); renderHome(); };
+      toast(window.I18N ? I18N.T('تنسخ. حافظ عليه عندك.') : 'تنسخ. حافظ عليه عندك.'); renderHome(); };
     if (navigator.clipboard) navigator.clipboard.writeText(dump).then(done).catch(() => toast('ما قدرناش ننسخو'));
     else toast('ما قدرناش ننسخو');
   });
