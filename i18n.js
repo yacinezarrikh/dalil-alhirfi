@@ -134,6 +134,7 @@
     'خدمات ومهن': 'Services et métiers',
     'ترجعات النسخة': 'Sauvegarde restaurée',
     'كنتحققو من الرقم قبل ما نزيدوه: كنهزو التيليفون و كنعيطو على صاحب المحل.': 'Nous vérifions le numéro avant de l\'ajouter : nous appelons le commerce pour confirmer.',
+    'حدد البلاصة على الخريطة: الدبوس مازال فالدار البيضاء. دوس على الخريطة ولا حرّكو على باب المحل.': 'Placez le repère sur la carte : il est encore à Casablanca. Touchez la carte ou déplacez le repère sur la porte du commerce.',
     'نسخة احتياطية': 'Sauvegarde',
     'رجّع نسخة': 'Restaurer',
     'بدّل': 'Modifier',

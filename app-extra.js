@@ -181,7 +181,8 @@ function renderAdd() {
 
   const start = draft.lat != null ? { lat: draft.lat, lng: draft.lng }
     : (state.origin ? { lat: state.origin.lat, lng: state.origin.lng } : { lat: CASABLANCA.lat, lng: CASABLANCA.lng });
-  const pick = { lat: start.lat, lng: start.lng };
+  // touched: المستعمل حط الدبوس بيدو؟ الدبوس الافتراضي (الدار البيضاء) ما كيتسجلش كبلاصة المحل
+  const pick = { lat: start.lat, lng: start.lng, touched: !!draft.touched };
   ensureLeaflet().then(() => {
   if (!document.getElementById('pickMap')) return;
   const m = L.map('pickMap', { center: [pick.lat, pick.lng], zoom: 13, zoomAnimation: false, fadeAnimation: false });
@@ -192,14 +193,14 @@ function renderAdd() {
   const marker = L.marker([pick.lat, pick.lng], { draggable: true }).addTo(m);
   const info = () => { $('#pickInfo').textContent = pick.lat.toFixed(5) + ' , ' + pick.lng.toFixed(5); };
   info();
-  marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; draft.lat = pick.lat; draft.lng = pick.lng; info(); });
-  m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; draft.lat = pick.lat; draft.lng = pick.lng; marker.setLatLng(e.latlng); info(); });
+  marker.on('dragend', () => { const ll = marker.getLatLng(); pick.lat = ll.lat; pick.lng = ll.lng; pick.touched = true; draft.touched = true; draft.lat = pick.lat; draft.lng = pick.lng; info(); });
+  m.on('click', (e) => { pick.lat = e.latlng.lat; pick.lng = e.latlng.lng; pick.touched = true; draft.touched = true; draft.lat = pick.lat; draft.lng = pick.lng; marker.setLatLng(e.latlng); info(); });
   setTimeout(() => { if (state.map === m) m.invalidateSize(); }, 80);
 
   $('#fUseLoc').addEventListener('click', () => {
     askLocation((o) => {
       if (!o) return;
-      pick.lat = o.lat; pick.lng = o.lng; draft.lat = o.lat; draft.lng = o.lng;
+      pick.lat = o.lat; pick.lng = o.lng; pick.touched = true; draft.touched = true; draft.lat = o.lat; draft.lng = o.lng;
       marker.setLatLng([o.lat, o.lng]); m.setView([o.lat, o.lng], 17); info();
       toast('تحط الدبوس على موقعك. حرّكو حتى يوقف على باب المحل.');
     });
@@ -211,6 +212,13 @@ function renderAdd() {
     const name = $('#fName').value.trim();
     if (name.length < 2) { toast('كتب سمية المحل'); $('#fName').focus(); return; }
     if (name.length > 60) { toast('سمية المحل طويلة بزاف (60 حرف هو الحد)'); $('#fName').focus(); return; }
+    // بلاصة المحل خاصها تكون محددة: الدبوس الافتراضي ماشي بلاصة
+    if (!pick.touched) {
+      toast('حدد البلاصة على الخريطة: الدبوس مازال فالدار البيضاء. دوس على الخريطة ولا حرّكو على باب المحل.');
+      const pm = document.getElementById('pickMap');
+      if (pm) pm.scrollIntoView({ block: 'center' });
+      return;
+    }
     const rawPhone = $('#fPhone').value.trim();
     const phone = rawPhone ? maNumber(rawPhone) : '';
     // رقم غالط ما كيتسجلش: «1» ولا «12345678» ماشي رقم مغربي
